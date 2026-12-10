@@ -1,0 +1,6 @@
+{
+  "name": "UNMISS XIII 2027 Medical Procurement Ledger",
+  "description": "End-to-end medical procurement, multi-batch tracking, strict expiry compliance, real-time cloud sync, and packing list export for UNMISS XIII Contingent 2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

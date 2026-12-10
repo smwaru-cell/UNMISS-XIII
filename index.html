@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNMISS XIII 2027 Medical Procurement Ledger</title>
+  <meta name="description" content="End-to-end medical procurement, multi-batch tracking, strict expiry compliance, real-time cloud sync, and packing list export for UNMISS XIII Contingent 2027." />
+  <meta property="og:title" content="UNMISS XIII 2027 Medical Procurement Ledger" />
+  <meta property="og:description" content="End-to-end medical procurement, multi-batch tracking, strict expiry compliance, real-time cloud sync, and packing list export for UNMISS XIII Contingent 2027." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Typography: Plus Jakarta Sans + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            cobalt: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              600: '#1D4ED8',
+              700: '#1E40AF',
+              800: '#1E3A8A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- FontAwesome Icons via CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <!-- SheetJS (XLSX) via CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar for dense data grids */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Top Navigation & Global Controls Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Zone -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-kit-medical text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+            UNMISS XIII 2027 Medical Procurement
+          </h1>
+        </div>
+      </div>
+
+      <!-- Global Controls & Primary Actions -->
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <!-- Global USD Exchange Rate Input -->
+        <div class="hidden md:flex items-center border border-slate-200 rounded-lg bg-slate-50 px-2.5 py-1.5 gap-2">
+          <label for="exchangeRateInput" class="text-xs font-medium text-slate-600 whitespace-nowrap">
+            1 USD =
+          </label>
+          <input
+            id="exchangeRateInput"
+            type="number"
+            min="1"
+            step="0.01"
+            value="300"
+            class="w-20 bg-white border border-slate-200 rounded px-2 py-0.5 text-xs font-mono font-semibold text-slate-900 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+            title="Global USD to LKR Exchange Rate"
+          />
+          <span class="text-xs font-mono font-medium text-slate-500">LKR</span>
+        </div>
+
+        <!-- Cloud Sync Button -->
+        <button
+          id="btnOpenCloudSync"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <i id="cloudSyncIcon" class="fa-solid fa-cloud text-slate-400"></i>
+          <span id="cloudSyncLabel">Local Mode</span>
+        </button>
+
+        <!-- Import Excel Button -->
+        <button
+          id="btnOpenImport"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <i class="fa-solid fa-file-import text-slate-600"></i>
+          <span>Import Excel</span>
+        </button>
+
+        <!-- Export Packing List Button -->
+        <button
+          id="btnExportExcel"
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F4C81] text-white hover:bg-[#0D3E6B] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <i class="fa-solid fa-file-excel"></i>
+          <span class="hidden sm:inline">Export Packing List</span>
+          <span class="sm:hidden">Export</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Mobile Exchange Rate Bar (visible < md) -->
+    <div class="flex md:hidden items-center justify-between bg-white border border-slate-200 rounded-lg px-4 py-2.5">
+      <span class="text-xs font-medium text-slate-600">Global Exchange Rate (1 USD)</span>
+      <div class="flex items-center gap-2">
+        <input
+          id="exchangeRateInputMobile"
+          type="number"
+          min="1"
+          step="0.01"
+          value="300"
+          class="w-24 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-mono font-semibold text-slate-900 text-right tabular-nums"
+        />
+        <span class="text-xs font-mono text-slate-500">LKR</span>
+      </div>
+    </div>
+
+    <!-- 4-Section Department Switcher & Per-Section Excel Upload -->
+    <section aria-label="Medical Sections" class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-semibold text-slate-600">Procurement Sections (4 Divisions)</h2>
+        <span class="text-[11px] text-slate-500">Select a section to manage or upload its Excel requirement sheet independently</span>
+      </div>
+      <div id="sectionCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Top KPI Strip -->
+    <section aria-label="Procurement Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- KPI 1: Total Items -->
+      <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Total Line Items</span>
+          <i class="fa-solid fa-boxes-stacked text-slate-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2">
+          <span id="kpiTotalItems" class="text-2xl font-bold font-mono tabular-nums text-slate-900">0</span>
+          <span id="kpiTotalUnits" class="text-xs font-mono tabular-nums text-slate-500">0 req. units</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Completed Items -->
+      <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Completed Items</span>
+          <i class="fa-solid fa-circle-check text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2">
+          <span id="kpiCompletedItems" class="text-2xl font-bold font-mono tabular-nums text-emerald-700">0</span>
+          <span id="kpiCompletionPct" class="text-xs font-mono tabular-nums text-slate-500">0.0% complete</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Pending Items -->
+      <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Pending Items</span>
+          <i class="fa-solid fa-clock text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2">
+          <span id="kpiPendingItems" class="text-2xl font-bold font-mono tabular-nums text-amber-700">0</span>
+          <span id="kpiTotalBatches" class="text-xs font-mono tabular-nums text-slate-500">0 batches logged</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Grand Total Weight -->
+      <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Grand Total Weight</span>
+          <i class="fa-solid fa-weight-hanging text-slate-400"></i>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-2">
+          <span id="kpiTotalWeight" class="text-2xl font-bold font-mono tabular-nums text-slate-900">0.00</span>
+          <span class="text-xs font-mono text-slate-500">kg</span>
+        </div>
+      </div>
+
+      <!-- KPI 5: Grand Total Value -->
+      <div class="bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Grand Total Value</span>
+          <i class="fa-solid fa-coins text-slate-400"></i>
+        </div>
+        <div class="mt-2">
+          <div id="kpiTotalValueLkr" class="text-lg font-bold font-mono tabular-nums text-slate-900 truncate">LKR 0.00</div>
+          <div id="kpiTotalValueUsd" class="text-xs font-mono font-medium tabular-nums text-[#0F4C81] truncate">USD 0.00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compliance Notice & Cascading Workflow Tabs + Filter Toolbar -->
+    <section class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+
+      <!-- 3-Tier Cascading Navigation Tabs -->
+      <div class="border-b border-slate-200 bg-slate-50/70 px-4 pt-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <nav class="flex items-center gap-1 overflow-x-auto pb-px" aria-label="Procurement Stage Tabs" id="stageTabs">
+          <button
+            type="button"
+            data-tab="master"
+            class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          >
+            <span>1. Master List</span>
+            <span id="countTabMaster" class="font-mono text-[11px] opacity-80 tabular-nums">0</span>
+          </button>
+          <button
+            type="button"
+            data-tab="msd"
+            class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          >
+            <span>2. MSD / AMC / TBC</span>
+            <span id="countTabMsd" class="font-mono text-[11px] opacity-80 tabular-nums">0</span>
+          </button>
+          <button
+            type="button"
+            data-tab="osusala"
+            class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          >
+            <span>3. Osusala (SPC)</span>
+            <span id="countTabOsusala" class="font-mono text-[11px] opacity-80 tabular-nums">0</span>
+          </button>
+          <button
+            type="button"
+            data-tab="open_market"
+            class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          >
+            <span>4. Open Market</span>
+            <span id="countTabOpenMarket" class="font-mono text-[11px] opacity-80 tabular-nums">0</span>
+          </button>
+          <button
+            type="button"
+            data-tab="packing_list"
+            class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+          >
+            <span>5. Final Packing List</span>
+            <span id="countTabPacking" class="font-mono text-[11px] opacity-80 tabular-nums">0</span>
+          </button>
+        </nav>
+
+        <div class="pb-2.5 lg:pb-2 flex items-center gap-2 text-xs text-slate-600 shrink-0">
+          <i class="fa-solid fa-shield-halved text-[#0F4C81]"></i>
+          <span>Mandatory Expiry Rule: <strong class="font-mono text-slate-900">&gt; 2028-04-30</strong> (2028-05-01 or later)</span>
+        </div>
+      </div>
+
+      <!-- Search, Category, Status & Page Size Filter Toolbar -->
+      <div class="p-4 border-b border-slate-200 bg-white flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <!-- Search Input -->
+          <div class="relative flex-1 max-w-md">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search by SR.NO, item name, batch, or box no..."
+              class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+            />
+          </div>
+
+          <!-- Category Filter -->
+          <div class="sm:w-60">
+            <select
+              id="categoryFilter"
+              aria-label="Filter by Category"
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="ALL">All Categories</option>
+            </select>
+          </div>
+
+          <!-- Status Filter (hidden on Final Packing List tab where rows are batches) -->
+          <div id="statusFilterGroup" class="flex items-center bg-slate-100 p-1 rounded-lg shrink-0">
+            <button type="button" data-status="ALL" class="status-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">All</button>
+            <button type="button" data-status="PENDING" class="status-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Pending</button>
+            <button type="button" data-status="COMPLETED" class="status-btn px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap">Completed</button>
+          </div>
+        </div>
+
+        <!-- Pagination & Clear Filter Controls -->
+        <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+          <span id="resultsCountLabel" class="text-xs font-mono tabular-nums text-slate-500">Showing 0 rows</span>
+          <select
+            id="pageSizeSelect"
+            aria-label="Rows per page"
+            class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+          >
+            <option value="50">50 / page</option>
+            <option value="100" selected>100 / page</option>
+            <option value="250">250 / page</option>
+            <option value="ALL">Show All</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Active Tab Helper Context Strip -->
+      <div id="tabContextBar" class="px-4 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <span id="tabContextText">Showing all imported medical requirement items with live multi-source balance tracking.</span>
+        <div class="flex items-center gap-3">
+          <button id="btnResetMasterDefault" type="button" class="text-xs font-medium text-slate-600 hover:text-[#0F4C81] transition-colors hidden" title="Restore embedded initial master items">
+            <i class="fa-solid fa-rotate-left mr-1"></i>Restore Default Master Data
+          </button>
+          <button id="btnSaveMasterHtml" type="button" class="text-xs font-semibold text-[#0F4C81] hover:underline transition-colors hidden" title="Download a standalone HTML file with current items embedded permanently as default data">
+            <i class="fa-solid fa-floppy-disk mr-1"></i>Save as Master HTML
+          </button>
+          <button id="btnClearData" type="button" class="text-xs text-slate-500 hover:text-red-700 transition-colors hidden">
+            <i class="fa-solid fa-trash-can mr-1"></i>Clear Ledger
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Table Viewport -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse" id="mainDataTable">
+          <thead id="tableHead" class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+            <!-- Dynamically populated depending on Item view vs Final Packing List view -->
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-xs">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State (shown when 0 items imported or 0 filter matches) -->
+      <div id="emptyState" class="hidden py-16 px-6 text-center">
+        <div class="max-w-md mx-auto space-y-4">
+          <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <i id="emptyStateIcon" class="fa-solid fa-file-excel text-xl"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h2 id="emptyStateTitle" class="text-base font-semibold text-slate-900">No Requirement Sheet Loaded</h2>
+            <p id="emptyStateDesc" class="text-xs text-slate-500 leading-relaxed">
+              Import your UNMISS XIII Contingent 2027 Medical Requirement Excel (.xlsx) or CSV file to automatically categorize all items and begin multi-tier procurement.
+            </p>
+          </div>
+          <div id="emptyStateActions" class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              id="btnEmptyImport"
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F4C81] text-white hover:bg-[#0D3E6B] transition-colors"
+            >
+              <i class="fa-solid fa-upload"></i>
+              <span>Upload Requirement (.xlsx / .csv)</span>
+            </button>
+            <button
+              id="btnDownloadTemplate"
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <i class="fa-solid fa-download"></i>
+              <span>Download Sample Template</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div id="paginationBar" class="hidden px-4 py-3 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between gap-4">
+        <div id="paginationInfo" class="text-xs font-mono tabular-nums text-slate-600">Page 1 of 1</div>
+        <div class="flex items-center gap-2">
+          <button id="btnPrevPage" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            Previous
+          </button>
+          <button id="btnNextPage" type="button" class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+            Next
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: UPDATE / ADD BATCH (MULTI-BATCH TRACKING + EXPIRY ENFORCEMENT) -->
+  <!-- ======================================================================= -->
+  <div id="batchModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/60">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 text-xs text-slate-500 font-mono">
+            <span id="modalItemSr">SR.NO —</span>
+            <span aria-hidden="true">·</span>
+            <span id="modalItemCategory" class="font-sans font-medium text-slate-600 truncate">Category</span>
+            <span aria-hidden="true">·</span>
+            <span id="modalItemMsdTag" class="font-sans font-medium text-slate-600">Tag: —</span>
+          </div>
+          <h2 id="batchModalTitle" class="mt-1 text-base font-bold text-slate-900 leading-snug">Item Name</h2>
+        </div>
+        <button id="btnCloseBatchModal" type="button" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors shrink-0" aria-label="Close modal">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-6 overflow-y-auto space-y-6">
+        <!-- Item Balance Summary Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+          <div>
+            <div class="text-[11px] text-slate-500">Required Qty</div>
+            <div id="modalReqQty" class="mt-0.5 text-sm font-bold font-mono tabular-nums text-slate-900">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">MSD / AMC / TBC</div>
+            <div id="modalMsdQty" class="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-800">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">Osusala</div>
+            <div id="modalOsusalaQty" class="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-800">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">Open Market</div>
+            <div id="modalOpenQty" class="mt-0.5 text-sm font-semibold font-mono tabular-nums text-slate-800">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">Total Supplied</div>
+            <div id="modalTotalSupplied" class="mt-0.5 text-sm font-bold font-mono tabular-nums text-[#0F4C81]">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-500">Remaining Balance</div>
+            <div id="modalRemainingQty" class="mt-0.5 text-sm font-bold font-mono tabular-nums text-amber-700">0</div>
+          </div>
+        </div>
+
+        <!-- Add New Partial Delivery / Batch Form -->
+        <form id="addBatchForm" class="border border-slate-200 rounded-lg p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-900">Record Partial Delivery / New Batch</h3>
+            <span class="text-[11px] font-mono text-slate-500">Expiry must be &gt; 2028-04-30</span>
+          </div>
+
+          <!-- Strict Expiry Validation Red Alert Banner -->
+          <div id="expiryErrorAlert" class="hidden bg-red-50 border border-red-300 rounded-lg p-3.5 flex items-start gap-3 text-red-800" role="alert">
+            <i class="fa-solid fa-triangle-exclamation text-red-600 mt-0.5 shrink-0"></i>
+            <div class="text-xs leading-relaxed">
+              <strong class="font-semibold block">Expiry Compliance Violation Blocked</strong>
+              <span id="expiryErrorText">All UNMISS XIII Contingent 2027 medical batches must have an Expiry Date strictly after April 2028 (2028-05-01 or later).</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <!-- Source -->
+            <div>
+              <label for="batchSource" class="block text-xs font-medium text-slate-700 mb-1">Procurement Source <span class="text-red-600">*</span></label>
+              <select id="batchSource" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="MSD">MSD</option>
+                <option value="AMC">AMC</option>
+                <option value="TBC">TBC</option>
+                <option value="Osusala">Osusala</option>
+                <option value="Open Market">Open Market</option>
+              </select>
+            </div>
+
+            <!-- Received Qty -->
+            <div>
+              <label for="batchQty" class="block text-xs font-medium text-slate-700 mb-1">Received Qty <span class="text-red-600">*</span></label>
+              <input id="batchQty" type="number" min="1" step="any" required placeholder="e.g. 500" class="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Batch No -->
+            <div>
+              <label for="batchNo" class="block text-xs font-medium text-slate-700 mb-1">Batch No <span class="text-red-600">*</span></label>
+              <input id="batchNo" type="text" required placeholder="e.g. BN-2027-084" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Expiry Date (Strict > 2028-04-30) -->
+            <div>
+              <label for="batchExpiry" class="block text-xs font-medium text-slate-700 mb-1">Expiry Date (&gt; Apr 2028) <span class="text-red-600">*</span></label>
+              <input id="batchExpiry" type="date" min="2028-05-01" required class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Pack Size -->
+            <div>
+              <label for="batchPackSize" class="block text-xs font-medium text-slate-700 mb-1">Pack Size</label>
+              <input id="batchPackSize" type="text" placeholder="e.g. 10x10 Box / 100ml" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Box / Pallet / Container No -->
+            <div>
+              <label for="batchBoxNo" class="block text-xs font-medium text-slate-700 mb-1">Box / Pallet / Container No <span class="text-red-600">*</span></label>
+              <input id="batchBoxNo" type="text" required placeholder="e.g. BOX-012 / PLT-01" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Unit Weight (kg) -->
+            <div>
+              <label for="batchUnitWeight" class="block text-xs font-medium text-slate-700 mb-1">Unit Weight (kg)</label>
+              <input id="batchUnitWeight" type="number" min="0" step="0.0001" value="0" class="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <!-- Unit Price (LKR) -->
+            <div>
+              <label for="batchUnitPrice" class="block text-xs font-medium text-slate-700 mb-1">Unit Price (LKR)</label>
+              <input id="batchUnitPrice" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 text-xs font-mono tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+          </div>
+
+          <!-- Live Calculated Totals Bar + Submit -->
+          <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-mono tabular-nums text-slate-600">
+              <span>Total Weight: <strong id="calcTotalWeight" class="text-slate-900">0.000 kg</strong></span>
+              <span>Total LKR: <strong id="calcTotalLkr" class="text-slate-900">0.00</strong></span>
+              <span>Total USD: <strong id="calcTotalUsd" class="text-[#0F4C81]">0.00</strong></span>
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F4C81] text-white hover:bg-[#0D3E6B] transition-colors whitespace-nowrap shrink-0">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add Batch Entry</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Existing Batches Table for this Item -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-900">Recorded Batches for This Item</h3>
+            <span id="modalBatchCount" class="text-xs font-mono text-slate-500">0 batches</span>
+          </div>
+          <div class="border border-slate-200 rounded-lg overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+                <tr>
+                  <th class="px-3 py-2">Source</th>
+                  <th class="px-3 py-2">Batch No</th>
+                  <th class="px-3 py-2">Expiry</th>
+                  <th class="px-3 py-2">Box / Pallet</th>
+                  <th class="px-3 py-2">Pack Size</th>
+                  <th class="px-3 py-2 text-right">Qty</th>
+                  <th class="px-3 py-2 text-right">Total Wt (kg)</th>
+                  <th class="px-3 py-2 text-right">Total (LKR)</th>
+                  <th class="px-3 py-2 text-right">Total (USD)</th>
+                  <th class="px-3 py-2 text-center">Remove</th>
+                </tr>
+              </thead>
+              <tbody id="modalBatchesBody" class="divide-y divide-slate-100 text-xs">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
+        <button id="btnDoneBatchModal" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: EXCEL / CSV SMART IMPORT                                       -->
+  <!-- ======================================================================= -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
+        <h2 id="importModalTitle" class="text-base font-bold text-slate-900">Import UNMISS XIII Requirement (.xlsx / .csv)</h2>
+        <button id="btnCloseImportModal" type="button" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <!-- Target Section Selector -->
+        <div class="space-y-1.5">
+          <label for="importSectionSelect" class="block text-xs font-semibold text-slate-800">
+            Target Section (Division)
+          </label>
+          <select id="importSectionSelect" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="DRUG_SURGICAL">1. Drug &amp; Surgical Dressings</option>
+            <option value="LAB">2. Lab Items</option>
+            <option value="DENTAL">3. Dental Items</option>
+            <option value="PHI">4. PHI Items</option>
+            <option value="AUTO">Auto-Detect All 4 Sections (Combined Workbook)</option>
+          </select>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Upload an Excel or CSV file containing <span class="font-mono font-medium text-slate-800">SR.NO</span>, <span class="font-mono font-medium text-slate-800">Name of the item</span>, <span class="font-mono font-medium text-slate-800">Unit</span>, <span class="font-mono font-medium text-slate-800">New Annual Requirement 2027</span>, and <span class="font-mono font-medium text-slate-800">MSD AVAILABILITY</span>. Section/category header rows (empty SR.NO &amp; quantity) are automatically assigned to subsequent items.
+        </p>
+
+        <!-- File Input Drop Area -->
+        <label for="excelFileInput" class="block border-2 border-dashed border-slate-300 hover:border-[#0F4C81] rounded-lg p-5 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/30 transition-colors">
+          <i class="fa-solid fa-file-arrow-up text-2xl text-[#0F4C81] mb-2"></i>
+          <div class="text-xs font-semibold text-slate-800" id="selectedFileName">Click to select .xlsx, .xls, or .csv file</div>
+          <div class="text-[11px] text-slate-500 mt-1">Importing into a specific section keeps the other 3 sections intact</div>
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+
+        <!-- Import Mode Option -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+          <div class="text-xs font-semibold text-slate-800">Import Mode</div>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="radio" name="importMode" value="merge" checked class="mt-0.5 accent-[#0F4C81]" />
+            <span><strong>Smart Merge (Recommended):</strong> Updates the target section while preserving existing batch deliveries matched by SR.NO &amp; Item Name.</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+            <input type="radio" name="importMode" value="replace" class="mt-0.5 accent-[#0F4C81]" />
+            <span><strong>Replace Target Section:</strong> Clears only the target section (or all if Auto-Detect) and loads fresh from this spreadsheet.</span>
+          </label>
+        </div>
+
+        <!-- Parse Feedback Alert -->
+        <div id="importFeedback" class="hidden rounded-lg p-3 text-xs"></div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <button id="btnModalDownloadTemplate" type="button" class="text-xs font-medium text-[#0F4C81] hover:underline">
+          <i class="fa-solid fa-download mr-1"></i>Download Sample .xlsx
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelImportModal" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100">
+            Cancel
+          </button>
+          <button id="btnConfirmImport" type="button" disabled class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F4C81] text-white hover:bg-[#0D3E6B] disabled:opacity-40 disabled:cursor-not-allowed">
+            Import Items
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: CLOUD SYNC / FIREBASE CONFIG                                   -->
+  <!-- ======================================================================= -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
+        <h2 id="cloudModalTitle" class="text-base font-bold text-slate-900">Real-Time Cloud Sync (Firebase Firestore)</h2>
+        <button id="btnCloseCloudModal" type="button" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="cloudStatusBanner" class="border border-slate-200 bg-slate-50 rounded-lg p-3 text-xs text-slate-700 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <i id="cloudModalStatusIcon" class="fa-solid fa-hard-drive text-slate-500"></i>
+            <span id="cloudModalStatusText">Currently running in Local Storage Mode (offline).</span>
+          </div>
+          <span class="font-mono text-[11px] text-slate-500">unmiss_xiii_2027/master_procurement_data</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="firebaseConfigTextarea" class="block text-xs font-semibold text-slate-800">
+            Paste Firebase Config JSON
+          </label>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Paste your <span class="font-mono">firebaseConfig</span> JSON object from the Firebase Console. All items, batches, and the exchange rate will sync instantaneously across computers via Firestore <span class="font-mono">onSnapshot</span>. Saved locally in your browser.
+          </p>
+          <textarea
+            id="firebaseConfigTextarea"
+            rows="7"
+            placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abc123"
+}'
+            class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-600"
+          ></textarea>
+        </div>
+
+        <div id="cloudErrorBox" class="hidden bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700"></div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button id="btnDisconnectCloud" type="button" class="px-3 py-2 text-xs font-semibold rounded-lg border border-red-200 text-red-700 bg-white hover:bg-red-50 hidden">
+          Disconnect Cloud
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btnCancelCloudModal" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100">
+            Close
+          </button>
+          <button id="btnSaveCloudConfig" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0F4C81] text-white hover:bg-[#0D3E6B]">
+            Connect &amp; Sync
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (ES MODULE WITH FIREBASE v10 MODULAR SDK + SHEETJS)   -->
+  <!-- ======================================================================= -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getFirestore, doc, onSnapshot, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // -------------------------------------------------------------------------
+    // Constants & Storage Keys
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY_DATA = 'unmiss_xiii_2027_procurement_data_v1';
+    const STORAGE_KEY_FB_CONFIG = 'unmiss_xiii_2027_firebase_config_v1';
+    const FIRESTORE_COLLECTION = 'unmiss_xiii_2027';
+    const FIRESTORE_DOC_ID = 'master_procurement_data';
+    const STRICT_MIN_EXPIRY = '2028-05-01'; // Must be strictly > 2028-04-30
+    const CLIENT_ID = 'client_' + Math.random().toString(36).slice(2, 10);
+
+    // __DEFAULT_MASTER_DATA_START__
+    const DEFAULT_MASTER_DATA = null;
+    // __DEFAULT_MASTER_DATA_END__
+
+    const SECTIONS = [
+      { id: 'DRUG_SURGICAL', label: 'Drug & Surgical Dressings', shortLabel: 'Drug & Surgical', icon: 'fa-pills' },
+      { id: 'LAB', label: 'Lab Items', shortLabel: 'Lab Items', icon: 'fa-flask-vial' },
+      { id: 'DENTAL', label: 'Dental Items', shortLabel: 'Dental Items', icon: 'fa-tooth' },
+      { id: 'PHI', label: 'PHI Items', shortLabel: 'PHI Items', icon: 'fa-shield-virus' }
+    ];
+
+    function getSectionLabel(sectionId) {
+      const found = SECTIONS.find(s => s.id === sectionId);
+      return found ? found.label : 'Drug & Surgical Dressings';
+    }
+
+    function inferSectionFromCategory(categoryStr) {
+      const c = String(categoryStr || '').toUpperCase();
+      if (c.includes('LAB')) return 'LAB';
+      if (c.includes('DENTAL')) return 'DENTAL';
+      if (c.includes('PHI') || c.includes('PUBLIC HEALTH')) return 'PHI';
+      return 'DRUG_SURGICAL';
+    }
+
+    // -------------------------------------------------------------------------
+    // Application State
+    // -------------------------------------------------------------------------
+    const state = {
+      items: [],            // Array of { id, section, srNo, name, unit, requiredQty, msdAvailability, category, batches: [] }
+      exchangeRate: 300,    // 1 USD = X LKR
+      activeSection: 'ALL', // 'ALL' | 'DRUG_SURGICAL' | 'LAB' | 'DENTAL' | 'PHI'
+      activeTab: 'master',  // 'master' | 'msd' | 'osusala' | 'open_market' | 'packing_list'
+      searchQuery: '',
+      categoryFilter: 'ALL',
+      statusFilter: 'ALL',  // 'ALL' | 'PENDING' | 'COMPLETED'
+      pageSize: 100,
+      currentPage: 1,
+      activeItemId: null,   // Currently open item in Batch Modal
+      pendingParsedItems: null,
+      cloud: {
+        status: 'offline',  // 'offline' | 'connecting' | 'connected' | 'error'
+        app: null,
+        db: null,
+        unsubscribe: null,
+        lastError: ''
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // DOM Element References
+    // -------------------------------------------------------------------------
+    const el = {
+      exchangeRateInput: document.getElementById('exchangeRateInput'),
+      exchangeRateInputMobile: document.getElementById('exchangeRateInputMobile'),
+      btnOpenCloudSync: document.getElementById('btnOpenCloudSync'),
+      cloudSyncIcon: document.getElementById('cloudSyncIcon'),
+      cloudSyncLabel: document.getElementById('cloudSyncLabel'),
+      btnOpenImport: document.getElementById('btnOpenImport'),
+      btnExportExcel: document.getElementById('btnExportExcel'),
+
+      // Section Switcher
+      sectionCardsGrid: document.getElementById('sectionCardsGrid'),
+
+      // KPIs
+      kpiTotalItems: document.getElementById('kpiTotalItems'),
+      kpiTotalUnits: document.getElementById('kpiTotalUnits'),
+      kpiCompletedItems: document.getElementById('kpiCompletedItems'),
+      kpiCompletionPct: document.getElementById('kpiCompletionPct'),
+      kpiPendingItems: document.getElementById('kpiPendingItems'),
+      kpiTotalBatches: document.getElementById('kpiTotalBatches'),
+      kpiTotalWeight: document.getElementById('kpiTotalWeight'),
+      kpiTotalValueLkr: document.getElementById('kpiTotalValueLkr'),
+      kpiTotalValueUsd: document.getElementById('kpiTotalValueUsd'),
+
+      // Tabs & Counts
+      stageTabs: document.getElementById('stageTabs'),
+      countTabMaster: document.getElementById('countTabMaster'),
+      countTabMsd: document.getElementById('countTabMsd'),
+      countTabOsusala: document.getElementById('countTabOsusala'),
+      countTabOpenMarket: document.getElementById('countTabOpenMarket'),
+      countTabPacking: document.getElementById('countTabPacking'),
+
+      // Filters & Table
+      searchInput: document.getElementById('searchInput'),
+      categoryFilter: document.getElementById('categoryFilter'),
+      statusFilterGroup: document.getElementById('statusFilterGroup'),
+      resultsCountLabel: document.getElementById('resultsCountLabel'),
+      pageSizeSelect: document.getElementById('pageSizeSelect'),
+      tabContextText: document.getElementById('tabContextText'),
+      btnResetMasterDefault: document.getElementById('btnResetMasterDefault'),
+      btnSaveMasterHtml: document.getElementById('btnSaveMasterHtml'),
+      btnClearData: document.getElementById('btnClearData'),
+      mainDataTable: document.getElementById('mainDataTable'),
+      tableHead: document.getElementById('tableHead'),
+      tableBody: document.getElementById('tableBody'),
+      emptyState: document.getElementById('emptyState'),
+      emptyStateIcon: document.getElementById('emptyStateIcon'),
+      emptyStateTitle: document.getElementById('emptyStateTitle'),
+      emptyStateDesc: document.getElementById('emptyStateDesc'),
+      emptyStateActions: document.getElementById('emptyStateActions'),
+      btnEmptyImport: document.getElementById('btnEmptyImport'),
+      btnDownloadTemplate: document.getElementById('btnDownloadTemplate'),
+      paginationBar: document.getElementById('paginationBar'),
+      paginationInfo: document.getElementById('paginationInfo'),
+      btnPrevPage: document.getElementById('btnPrevPage'),
+      btnNextPage: document.getElementById('btnNextPage'),
+
+      // Batch Modal
+      batchModal: document.getElementById('batchModal'),
+      btnCloseBatchModal: document.getElementById('btnCloseBatchModal'),
+      btnDoneBatchModal: document.getElementById('btnDoneBatchModal'),
+      modalItemSr: document.getElementById('modalItemSr'),
+      modalItemCategory: document.getElementById('modalItemCategory'),
+      modalItemMsdTag: document.getElementById('modalItemMsdTag'),
+      batchModalTitle: document.getElementById('batchModalTitle'),
+      modalReqQty: document.getElementById('modalReqQty'),
+      modalMsdQty: document.getElementById('modalMsdQty'),
+      modalOsusalaQty: document.getElementById('modalOsusalaQty'),
+      modalOpenQty: document.getElementById('modalOpenQty'),
+      modalTotalSupplied: document.getElementById('modalTotalSupplied'),
+      modalRemainingQty: document.getElementById('modalRemainingQty'),
+      addBatchForm: document.getElementById('addBatchForm'),
+      expiryErrorAlert: document.getElementById('expiryErrorAlert'),
+      expiryErrorText: document.getElementById('expiryErrorText'),
+      batchSource: document.getElementById('batchSource'),
+      batchQty: document.getElementById('batchQty'),
+      batchNo: document.getElementById('batchNo'),
+      batchExpiry: document.getElementById('batchExpiry'),
+      batchPackSize: document.getElementById('batchPackSize'),
+      batchBoxNo: document.getElementById('batchBoxNo'),
+      batchUnitWeight: document.getElementById('batchUnitWeight'),
+      batchUnitPrice: document.getElementById('batchUnitPrice'),
+      calcTotalWeight: document.getElementById('calcTotalWeight'),
+      calcTotalLkr: document.getElementById('calcTotalLkr'),
+      calcTotalUsd: document.getElementById('calcTotalUsd'),
+      modalBatchCount: document.getElementById('modalBatchCount'),
+      modalBatchesBody: document.getElementById('modalBatchesBody'),
+
+      // Import Modal
+      importModal: document.getElementById('importModal'),
+      importSectionSelect: document.getElementById('importSectionSelect'),
+      btnCloseImportModal: document.getElementById('btnCloseImportModal'),
+      btnCancelImportModal: document.getElementById('btnCancelImportModal'),
+      excelFileInput: document.getElementById('excelFileInput'),
+      selectedFileName: document.getElementById('selectedFileName'),
+      importFeedback: document.getElementById('importFeedback'),
+      btnConfirmImport: document.getElementById('btnConfirmImport'),
+      btnModalDownloadTemplate: document.getElementById('btnModalDownloadTemplate'),
+
+      // Cloud Sync Modal
+      cloudModal: document.getElementById('cloudModal'),
+      btnCloseCloudModal: document.getElementById('btnCloseCloudModal'),
+      btnCancelCloudModal: document.getElementById('btnCancelCloudModal'),
+      cloudStatusBanner: document.getElementById('cloudStatusBanner'),
+      cloudModalStatusIcon: document.getElementById('cloudModalStatusIcon'),
+      cloudModalStatusText: document.getElementById('cloudModalStatusText'),
+      firebaseConfigTextarea: document.getElementById('firebaseConfigTextarea'),
+      cloudErrorBox: document.getElementById('cloudErrorBox'),
+      btnDisconnectCloud: document.getElementById('btnDisconnectCloud'),
+      btnSaveCloudConfig: document.getElementById('btnSaveCloudConfig'),
+
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    // -------------------------------------------------------------------------
+    // Utility Helpers
+    // -------------------------------------------------------------------------
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNumber(num, decimals = 0) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-900',
+        error: 'bg-red-700 text-white border-red-800',
+        info: 'bg-slate-900 text-white border-slate-950'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-lg border shadow-lg text-xs font-medium transition-all duration-200 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 200);
+      }, 3200);
+    }
+
+    // -------------------------------------------------------------------------
+    // Procurement Calculation Engine
+    // -------------------------------------------------------------------------
+    function getItemStats(item) {
+      const batches = Array.isArray(item.batches) ? item.batches : [];
+      let msdQty = 0;
+      let amcQty = 0;
+      let tbcQty = 0;
+      let osusalaQty = 0;
+      let openMarketQty = 0;
+      let totalWeight = 0;
+      let totalLkr = 0;
+
+      for (const b of batches) {
+        const q = Number(b.qty) || 0;
+        const uw = Number(b.unitWeight) || 0;
+        const up = Number(b.unitPriceLkr) || 0;
+        const src = (b.source || '').toUpperCase();
+
+        if (src === 'MSD') msdQty += q;
+        else if (src === 'AMC') amcQty += q;
+        else if (src === 'TBC') tbcQty += q;
+        else if (src === 'OSUSALA') osusalaQty += q;
+        else if (src === 'OPEN MARKET') openMarketQty += q;
+
+        totalWeight += q * uw;
+        totalLkr += q * up;
+      }
+
+      const msdAmcTbcQty = msdQty + amcQty + tbcQty;
+      const totalSupplied = msdAmcTbcQty + osusalaQty + openMarketQty;
+      const requiredQty = Number(item.requiredQty) || 0;
+      const remainingBalance = Math.max(0, requiredQty - totalSupplied);
+      const isCompleted = requiredQty > 0 ? remainingBalance === 0 : totalSupplied > 0;
+      const afterMsdBalance = Math.max(0, requiredQty - msdAmcTbcQty);
+      const afterOsusalaBalance = Math.max(0, requiredQty - msdAmcTbcQty - osusalaQty);
+
+      return {
+        msdQty,
+        amcQty,
+        tbcQty,
+        msdAmcTbcQty,
+        osusalaQty,
+        openMarketQty,
+        totalSupplied,
+        remainingBalance,
+        afterMsdBalance,
+        afterOsusalaBalance,
+        isCompleted,
+        totalWeight,
+        totalLkr,
+        totalUsd: state.exchangeRate > 0 ? totalLkr / state.exchangeRate : 0
+      };
+    }
+
+    function hasMsdTag(item) {
+      const tag = (item.msdAvailability || '').toUpperCase().trim();
+      return tag.includes('MSD') || tag.includes('AMC') || tag.includes('TBC');
+    }
+
+    // -------------------------------------------------------------------------
+    // Persistence: LocalStorage + Real-time Firestore Sync
+    // -------------------------------------------------------------------------
+    function normalizeItems(rawItems) {
+      if (!Array.isArray(rawItems)) return [];
+      return rawItems.map(item => ({
+        ...item,
+        section: item.section && SECTIONS.some(s => s.id === item.section)
+          ? item.section
+          : inferSectionFromCategory(item.category),
+        batches: Array.isArray(item.batches) ? item.batches : []
+      }));
+    }
+
+    function buildSerializablePayload() {
+      return {
+        exchangeRate: Number(state.exchangeRate) || 300,
+        updatedAt: Date.now(),
+        updatedBy: CLIENT_ID,
+        items: state.items.map(item => ({
+          id: String(item.id),
+          section: String(item.section || inferSectionFromCategory(item.category)),
+          srNo: String(item.srNo ?? ''),
+          name: String(item.name ?? ''),
+          unit: String(item.unit ?? ''),
+          requiredQty: Number(item.requiredQty) || 0,
+          msdAvailability: String(item.msdAvailability ?? ''),
+          category: String(item.category ?? 'Uncategorized'),
+          batches: (item.batches || []).map(b => ({
+            id: String(b.id),
+            source: String(b.source || 'MSD'),
+            qty: Number(b.qty) || 0,
+            batchNo: String(b.batchNo || ''),
+            expiryDate: String(b.expiryDate || ''),
+            packSize: String(b.packSize || ''),
+            boxNo: String(b.boxNo || ''),
+            unitWeight: Number(b.unitWeight) || 0,
+            unitPriceLkr: Number(b.unitPriceLkr) || 0
+          }))
+        }))
+      };
+    }
+
+    let cloudSyncTimer = null;
+    function saveState({ syncToCloud = true } = {}) {
+      const payload = buildSerializablePayload();
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+      } catch (err) {
+        console.error('LocalStorage save failed:', err);
+        showToast('Browser storage quota warning. Connect Cloud Sync for large datasets.', 'error');
+      }
+
+      if (syncToCloud && state.cloud.status === 'connected' && state.cloud.db) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(async () => {
+          try {
+            const masterRef = doc(state.cloud.db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+            await setDoc(masterRef, payload);
+          } catch (err) {
+            console.error('Firestore sync error:', err);
+            showToast('Cloud sync write failed: ' + (err.message || 'Check Firestore rules'), 'error');
+          }
+        }, 250);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items) && (parsed.items.length > 0 || !DEFAULT_MASTER_DATA)) {
+            state.items = normalizeItems(parsed.items);
+            if (parsed.exchangeRate && Number(parsed.exchangeRate) > 0) {
+              state.exchangeRate = Number(parsed.exchangeRate);
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not parse saved local state:', err);
+      }
+
+      // Fall back to embedded Default Master Data when no local ledger exists yet
+      if (DEFAULT_MASTER_DATA && Array.isArray(DEFAULT_MASTER_DATA.items) && DEFAULT_MASTER_DATA.items.length > 0) {
+        state.items = normalizeItems(DEFAULT_MASTER_DATA.items);
+        if (DEFAULT_MASTER_DATA.exchangeRate && Number(DEFAULT_MASTER_DATA.exchangeRate) > 0) {
+          state.exchangeRate = Number(DEFAULT_MASTER_DATA.exchangeRate);
+        }
+      }
+    }
+
+    function downloadMasterEmbeddedHtml() {
+      if (state.items.length === 0) {
+        showToast('Import items before saving as Master HTML.', 'error');
+        return;
+      }
+
+      const payload = buildSerializablePayload();
+      const safeJson = JSON.stringify(payload).replace(/<\/script/gi, '<\\/script');
+
+      const clone = document.documentElement.cloneNode(true);
+      const clearIds = ['sectionCardsGrid', 'tableHead', 'tableBody', 'modalBatchesBody', 'toastContainer'];
+      for (const cid of clearIds) {
+        const node = clone.querySelector('#' + cid);
+        if (node) node.innerHTML = '';
+      }
+      const catSelect = clone.querySelector('#categoryFilter');
+      if (catSelect) catSelect.innerHTML = '<option value="ALL">All Categories</option>';
+
+      const hideIds = ['batchModal', 'importModal', 'cloudModal', 'emptyState', 'paginationBar', 'expiryErrorAlert', 'importFeedback', 'cloudErrorBox'];
+      for (const hid of hideIds) {
+        const node = clone.querySelector('#' + hid);
+        if (node) node.classList.add('hidden');
+      }
+
+      const rateDesk = clone.querySelector('#exchangeRateInput');
+      if (rateDesk) rateDesk.setAttribute('value', String(state.exchangeRate));
+      const rateMob = clone.querySelector('#exchangeRateInputMobile');
+      if (rateMob) rateMob.setAttribute('value', String(state.exchangeRate));
+
+      const moduleScript = clone.querySelector('script[type="module"]');
+      if (!moduleScript) {
+        showToast('Unable to generate Master HTML.', 'error');
+        return;
+      }
+
+      const markerRegex = /\/\/ __DEFAULT_MASTER_DATA_START__[\s\S]*?\/\/ __DEFAULT_MASTER_DATA_END__/;
+      if (!markerRegex.test(moduleScript.textContent)) {
+        showToast('Master data marker missing.', 'error');
+        return;
+      }
+
+      moduleScript.textContent = moduleScript.textContent.replace(
+        markerRegex,
+        `// __DEFAULT_MASTER_DATA_START__\n    const DEFAULT_MASTER_DATA = ${safeJson};\n    // __DEFAULT_MASTER_DATA_END__`
+      );
+
+      const finalHtml = '<!doctype html>\n' + clone.outerHTML;
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `UNMISS_XIII_2027_Master_Embedded_${new Date().toISOString().slice(0, 10)}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Saved Master HTML with ${formatNumber(state.items.length)} embedded items.`, 'success');
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) throw new Error('Configuration cannot be empty.');
+      // Try strict JSON first
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj && obj.apiKey && obj.projectId) return obj;
+      } catch (_) {}
+
+      // Extract object literal from Firebase Console JS snippet (e.g., const firebaseConfig = { ... };)
+      const startIdx = trimmed.indexOf('{');
+      const endIdx = trimmed.lastIndexOf('}');
+      if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+        throw new Error('Could not find a valid JSON object { ... }.');
+      }
+      let objectChunk = trimmed.slice(startIdx, endIdx + 1);
+      // Quote unquoted keys safely and replace single quotes with double quotes
+      objectChunk = objectChunk
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/'([^']*)'/g, '"$1"')
+        .replace(/,\s*}/g, '}');
+
+      const parsed = JSON.parse(objectChunk);
+      if (!parsed.apiKey || !parsed.projectId) {
+        throw new Error('Config must include at least "apiKey" and "projectId".');
+      }
+      return parsed;
+    }
+
+    async function disconnectFirebase() {
+      if (state.cloud.unsubscribe) {
+        state.cloud.unsubscribe();
+        state.cloud.unsubscribe = null;
+      }
+      if (state.cloud.app) {
+        try {
+          await deleteApp(state.cloud.app);
+        } catch (_) {}
+      }
+      state.cloud.app = null;
+      state.cloud.db = null;
+      state.cloud.status = 'offline';
+      state.cloud.lastError = '';
+      localStorage.removeItem(STORAGE_KEY_FB_CONFIG);
+      updateCloudStatusUI();
+    }
+
+    async function connectFirebase(configObj, { showSuccessToast = true } = {}) {
+      if (state.cloud.unsubscribe) {
+        state.cloud.unsubscribe();
+        state.cloud.unsubscribe = null;
+      }
+      for (const existingApp of getApps()) {
+        try { await deleteApp(existingApp); } catch (_) {}
+      }
+
+      state.cloud.status = 'connecting';
+      state.cloud.lastError = '';
+      updateCloudStatusUI();
+
+      try {
+        const app = initializeApp(configObj);
+        const db = getFirestore(app);
+        state.cloud.app = app;
+        state.cloud.db = db;
+
+        localStorage.setItem(STORAGE_KEY_FB_CONFIG, JSON.stringify(configObj));
+
+        const masterRef = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+        let initialCheckDone = false;
+
+        state.cloud.unsubscribe = onSnapshot(
+          masterRef,
+          async (snapshot) => {
+            state.cloud.status = 'connected';
+            state.cloud.lastError = '';
+            updateCloudStatusUI();
+
+            if (snapshot.exists()) {
+              const remote = snapshot.data();
+              // Avoid redundant re-render if this client just wrote it
+              if (remote && remote.updatedBy !== CLIENT_ID) {
+                if (Array.isArray(remote.items)) {
+                  state.items = normalizeItems(remote.items);
+                }
+                if (remote.exchangeRate && Number(remote.exchangeRate) > 0) {
+                  state.exchangeRate = Number(remote.exchangeRate);
+                  syncExchangeRateInputs();
+                }
+                saveState({ syncToCloud: false });
+                refreshCategoryDropdown();
+                renderAll();
+                if (state.activeItemId) {
+                  const refreshed = state.items.find(i => i.id === state.activeItemId);
+                  if (refreshed) renderBatchModalContents(refreshed);
+                }
+                if (initialCheckDone) {
+                  showToast('Synced live updates from cloud', 'info');
+                }
+              }
+            } else if (state.items.length > 0) {
+              // Seed cloud document if local already has data and cloud doc doesn't exist yet
+              await setDoc(masterRef, buildSerializablePayload());
+            }
+
+            if (!initialCheckDone) {
+              initialCheckDone = true;
+              if (showSuccessToast) {
+                showToast('Connected to Firebase Cloud Sync', 'success');
+              }
+            }
+          },
+          (error) => {
+            console.error('Firestore onSnapshot error:', error);
+            state.cloud.status = 'error';
+            state.cloud.lastError = error.message || 'Firestore connection failed';
+            updateCloudStatusUI();
+            showToast('Cloud Sync Error: ' + state.cloud.lastError, 'error');
+          }
+        );
+      } catch (err) {
+        state.cloud.status = 'error';
+        state.cloud.lastError = err.message || 'Invalid Firebase configuration';
+        updateCloudStatusUI();
+        throw err;
+      }
+    }
+
+    function updateCloudStatusUI() {
+      const s = state.cloud.status;
+      if (s === 'connected') {
+        el.cloudSyncIcon.className = 'fa-solid fa-cloud text-emerald-600';
+        el.cloudSyncLabel.textContent = 'Cloud Synced';
+        el.btnOpenCloudSync.className = 'inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0';
+        el.cloudModalStatusIcon.className = 'fa-solid fa-cloud-arrow-up text-emerald-600';
+        el.cloudModalStatusText.textContent = 'Connected & syncing in real time across devices.';
+        el.btnDisconnectCloud.classList.remove('hidden');
+      } else if (s === 'connecting') {
+        el.cloudSyncIcon.className = 'fa-solid fa-spinner fa-spin text-blue-600';
+        el.cloudSyncLabel.textContent = 'Connecting...';
+        el.cloudModalStatusIcon.className = 'fa-solid fa-spinner fa-spin text-blue-600';
+        el.cloudModalStatusText.textContent = 'Connecting to Firestore...';
+        el.btnDisconnectCloud.classList.remove('hidden');
+      } else if (s === 'error') {
+        el.cloudSyncIcon.className = 'fa-solid fa-triangle-exclamation text-red-600';
+        el.cloudSyncLabel.textContent = 'Sync Error';
+        el.btnOpenCloudSync.className = 'inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-red-200 bg-red-50 text-red-800 hover:bg-red-100 transition-colors whitespace-nowrap shrink-0';
+        el.cloudModalStatusIcon.className = 'fa-solid fa-triangle-exclamation text-red-600';
+        el.cloudModalStatusText.textContent = 'Error: ' + (state.cloud.lastError || 'Check config & Firestore rules.');
+        el.btnDisconnectCloud.classList.remove('hidden');
+      } else {
+        el.cloudSyncIcon.className = 'fa-solid fa-cloud text-slate-400';
+        el.cloudSyncLabel.textContent = 'Local Mode';
+        el.btnOpenCloudSync.className = 'inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0';
+        el.cloudModalStatusIcon.className = 'fa-solid fa-hard-drive text-slate-500';
+        el.cloudModalStatusText.textContent = 'Running in Local Storage Mode (offline).';
+        el.btnDisconnectCloud.classList.add('hidden');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Smart Excel / CSV Parsing (SheetJS)
+    // -------------------------------------------------------------------------
+    function cleanNumericQuantity(val) {
+      if (typeof val === 'number' && !Number.isNaN(val)) {
+        return Math.max(0, val);
+      }
+      if (val === null || val === undefined) return NaN;
+      const str = String(val).replace(/,/g, '').trim();
+      if (!str) return NaN;
+      const match = str.match(/(\d+(?:\.\d+)?)/);
+      return match ? parseFloat(match[1]) : NaN;
+    }
+
+    function normalizeHeader(cellVal) {
+      return String(cellVal ?? '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function isNumericSrNo(val) {
+      if (typeof val === 'number' && !Number.isNaN(val)) return true;
+      const str = String(val ?? '').trim();
+      if (!str) return false;
+      return /^\d+(\.\d+)?$/.test(str);
+    }
+
+    function parseWorkbookToItems(workbook, targetSection = 'AUTO') {
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+      if (!rows || rows.length === 0) {
+        throw new Error('The uploaded spreadsheet is empty.');
+      }
+
+      // Locate the header row (look within first 25 rows)
+      let headerRowIndex = -1;
+      let colMap = { sr: 0, name: 1, unit: 2, qty: 3, msd: 4 };
+
+      for (let r = 0; r < Math.min(25, rows.length); r++) {
+        const row = rows[r];
+        const normRow = row.map(normalizeHeader);
+        const nameIdx = normRow.findIndex(c => c.includes('name of the item') || c === 'item name' || c === 'description' || c === 'item');
+        const qtyIdx = normRow.findIndex(c => c.includes('annual requirement') || c.includes('requirement') || c === 'qty' || c === 'quantity');
+        const srIdx = normRow.findIndex(c => c === 'sr no' || c === 'sr' || c === 's no' || c === 'serial no' || c.startsWith('sr no'));
+
+        if (nameIdx !== -1 && (qtyIdx !== -1 || srIdx !== -1)) {
+          headerRowIndex = r;
+          colMap.sr = srIdx !== -1 ? srIdx : 0;
+          colMap.name = nameIdx;
+          const unitIdx = normRow.findIndex(c => c === 'unit' || c.includes('uom') || c.includes('pack'));
+          colMap.unit = unitIdx !== -1 ? unitIdx : nameIdx + 1;
+          colMap.qty = qtyIdx !== -1 ? qtyIdx : nameIdx + 2;
+          const msdIdx = normRow.findIndex(c => c.includes('msd') || c.includes('availability'));
+          colMap.msd = msdIdx !== -1 ? msdIdx : colMap.qty + 1;
+          break;
+        }
+      }
+
+      if (headerRowIndex === -1) {
+        headerRowIndex = 0;
+      }
+
+      const defaultCategoryForTarget = targetSection !== 'AUTO' ? getSectionLabel(targetSection) : 'General Medical Items';
+      const parsedItems = [];
+      let currentCategory = defaultCategoryForTarget;
+
+      for (let r = headerRowIndex + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.every(cell => String(cell ?? '').trim() === '')) continue;
+
+        const rawSr = row[colMap.sr];
+        const rawName = row[colMap.name];
+        const rawUnit = row[colMap.unit];
+        const rawQty = row[colMap.qty];
+        const rawMsd = row[colMap.msd];
+
+        const srStr = String(rawSr ?? '').trim();
+        const nameStr = String(rawName ?? '').trim();
+        const unitStr = String(rawUnit ?? '').trim();
+        const qtyStr = String(rawQty ?? '').trim();
+        const msdStr = String(rawMsd ?? '').trim();
+
+        const normName = normalizeHeader(nameStr);
+        if (normName === 'name of the item' || normalizeHeader(srStr) === 'sr no') {
+          continue;
+        }
+
+        const parsedQty = cleanNumericQuantity(rawQty);
+        const srIsNumeric = isNumericSrNo(rawSr);
+
+        // Smart Category Detection:
+        // Section/category header rows where SR.NO is empty/non-numeric AND quantity is empty
+        if (!srIsNumeric && qtyStr === '' && Number.isNaN(parsedQty)) {
+          const candidateHeader = nameStr || srStr || row.map(c => String(c ?? '').trim()).find(Boolean) || '';
+          const lowerHeader = candidateHeader.toLowerCase();
+          if (candidateHeader && !lowerHeader.startsWith('total') && !lowerHeader.startsWith('grand total')) {
+            currentCategory = candidateHeader.replace(/\s+/g, ' ').trim();
+          }
+          continue;
+        }
+
+        if (!nameStr) continue;
+
+        const finalQty = Number.isNaN(parsedQty) ? 0 : parsedQty;
+        const cleanSr = srStr || String(parsedItems.length + 1);
+        const resolvedSection = targetSection === 'AUTO'
+          ? inferSectionFromCategory(currentCategory)
+          : targetSection;
+
+        parsedItems.push({
+          id: `item_${resolvedSection}_${parsedItems.length + 1}_${cleanSr.replace(/[^a-zA-Z0-9]/g, '')}`,
+          section: resolvedSection,
+          srNo: cleanSr,
+          name: nameStr,
+          unit: unitStr,
+          requiredQty: finalQty,
+          msdAvailability: msdStr.toUpperCase(),
+          category: currentCategory,
+          batches: []
+        });
+      }
+
+      if (parsedItems.length === 0) {
+        throw new Error('No valid line items detected. Verify columns: SR.NO, Name of the item, Unit, New Annual Requirement 2027, MSD AVAILABILITY.');
+      }
+
+      return parsedItems;
+    }
+
+    function downloadSampleTemplate(targetSection = 'AUTO') {
+      const templates = {
+        DRUG_SURGICAL: [
+          ['SR.NO', 'Name of the item', 'Unit', 'New Annual Requirement 2027', 'MSD AVAILABILITY'],
+          ['', 'Tablets and Capsules', '', '', ''],
+          [1, 'Paracetamol 500mg Tablet', 'Tabs', 50000, 'MSD'],
+          [2, 'Amoxicillin 500mg Capsule', 'Caps', 12000, 'AMC'],
+          ['', 'Injections', '', '', ''],
+          [3, 'Ceftriaxone 1g IV Injection', 'Vial', 1500, 'MSD'],
+          ['', 'Surgical Dressings', '', '', ''],
+          [4, 'Sterile Gauze Swab 10x10cm (Pack of 100)', 'Pack', 400, '']
+        ],
+        LAB: [
+          ['SR.NO', 'Name of the item', 'Unit', 'New Annual Requirement 2027', 'MSD AVAILABILITY'],
+          ['', 'LABORATORY ITEMS', '', '', ''],
+          [1, 'Rapid Malaria Antigen Test Kit (25 Tests)', 'Kit', 'each 01', 'TBC'],
+          [2, 'EDTA Blood Collection Tube 4ml', 'Tube', 2000, 'MSD']
+        ],
+        DENTAL: [
+          ['SR.NO', 'Name of the item', 'Unit', 'New Annual Requirement 2027', 'MSD AVAILABILITY'],
+          ['', 'DENTAL ITEM', '', '', ''],
+          [1, 'Lidocaine 2% with Adrenaline Dental Cartridge', 'Box', 30, 'MSD'],
+          [2, 'Composite Resin Light Cure Syringe', 'Syringe', 25, '']
+        ],
+        PHI: [
+          ['SR.NO', 'Name of the item', 'Unit', 'New Annual Requirement 2027', 'MSD AVAILABILITY'],
+          ['', 'PHI ITEMS', '', '', ''],
+          [1, 'Chlorine Residual Test Kit (DPD)', 'Kit', 12, ''],
+          [2, 'Vector Control Larvicide Granules (1kg)', 'Pack', 50, 'TBC']
+        ],
+        AUTO: [
+          ['SR.NO', 'Name of the item', 'Unit', 'New Annual Requirement 2027', 'MSD AVAILABILITY'],
+          ['', 'Tablets and Capsules', '', '', ''],
+          [1, 'Paracetamol 500mg Tablet', 'Tabs', 50000, 'MSD'],
+          ['', 'Surgical Dressings', '', '', ''],
+          [2, 'Sterile Gauze Swab 10x10cm (Pack of 100)', 'Pack', 400, ''],
+          ['', 'LABORATORY ITEMS', '', '', ''],
+          [3, 'Rapid Malaria Antigen Test Kit (25 Tests)', 'Kit', 'each 01', 'TBC'],
+          ['', 'DENTAL ITEM', '', '', ''],
+          [4, 'Lidocaine 2% Dental Cartridge', 'Box', 30, 'MSD'],
+          ['', 'PHI ITEMS', '', '', ''],
+          [5, 'Chlorine Residual Test Kit (DPD)', 'Kit', 12, '']
+        ]
+      };
+
+      const sampleRows = templates[targetSection] || templates.AUTO;
+      const ws = XLSX.utils.aoa_to_sheet(sampleRows);
+      ws['!cols'] = [{ wch: 10 }, { wch: 45 }, { wch: 10 }, { wch: 28 }, { wch: 18 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'UNMISS_XIII_2027_Template');
+      const fileSuffix = targetSection === 'AUTO' ? 'All_Sections' : targetSection;
+      XLSX.writeFile(wb, `UNMISS_XIII_2027_${fileSuffix}_Template.xlsx`);
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Sheet Excel Export (Final_Packing_List_2027 + Procurement_Balance_Status + Section_Summary)
+    // -------------------------------------------------------------------------
+    function exportPackingListExcel() {
+      const itemsToExport = getSectionItems();
+      if (itemsToExport.length === 0) {
+        showToast('Import requirement items in this section before exporting.', 'error');
+        return;
+      }
+
+      const rate = Number(state.exchangeRate) || 300;
+      const packingRows = [];
+      const statusRows = [];
+
+      // Collect all batches across exported items
+      for (const item of itemsToExport) {
+        const stats = getItemStats(item);
+        const secName = getSectionLabel(item.section);
+        statusRows.push({
+          'Section': secName,
+          'SR.NO': item.srNo,
+          'Category': item.category,
+          'Name of the item': item.name,
+          'Unit': item.unit,
+          'MSD Availability': item.msdAvailability || '',
+          'Required Qty': item.requiredQty,
+          'MSD/AMC/TBC Qty': stats.msdAmcTbcQty,
+          'Osusala Qty': stats.osusalaQty,
+          'Open Market Qty': stats.openMarketQty,
+          'Total Supplied': stats.totalSupplied,
+          'Remaining Balance': stats.remainingBalance,
+          'Status': stats.isCompleted ? 'Completed' : 'Pending'
+        });
+
+        for (const b of item.batches || []) {
+          const qty = Number(b.qty) || 0;
+          const unitWt = Number(b.unitWeight) || 0;
+          const totalWt = qty * unitWt;
+          const unitPriceLkr = Number(b.unitPriceLkr) || 0;
+          const totalPriceLkr = qty * unitPriceLkr;
+          const totalPriceUsd = rate > 0 ? totalPriceLkr / rate : 0;
+
+          packingRows.push({
+            'Box / Pallet / Container No': b.boxNo || '',
+            'Section': secName,
+            'SR.NO': item.srNo,
+            'Category': item.category,
+            'Item Description': item.name,
+            'Pack Size': b.packSize || '',
+            'Source': b.source || '',
+            'Batch No': b.batchNo || '',
+            'Expiry Date': b.expiryDate || '',
+            'Quantity': qty,
+            'Unit Weight (kg)': Number(unitWt.toFixed(4)),
+            'Total Weight (kg)': Number(totalWt.toFixed(4)),
+            'Unit Price (LKR)': Number(unitPriceLkr.toFixed(2)),
+            'Total Price (LKR)': Number(totalPriceLkr.toFixed(2)),
+            'Exchange Rate (LKR/USD)': rate,
+            'Total Price (USD)': Number(totalPriceUsd.toFixed(2))
+          });
+        }
+      }
+
+      packingRows.sort((a, b) => {
+        const boxCmp = String(a['Box / Pallet / Container No']).localeCompare(String(b['Box / Pallet / Container No']), undefined, { numeric: true });
+        if (boxCmp !== 0) return boxCmp;
+        const secCmp = String(a['Section']).localeCompare(String(b['Section']));
+        if (secCmp !== 0) return secCmp;
+        return String(a['SR.NO']).localeCompare(String(b['SR.NO']), undefined, { numeric: true });
+      });
+
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Final_Packing_List_2027
+      const wsPacking = packingRows.length > 0
+        ? XLSX.utils.json_to_sheet(packingRows)
+        : XLSX.utils.aoa_to_sheet([[
+            'Box / Pallet / Container No', 'Section', 'SR.NO', 'Category', 'Item Description', 'Pack Size',
+            'Source', 'Batch No', 'Expiry Date', 'Quantity', 'Unit Weight (kg)', 'Total Weight (kg)',
+            'Unit Price (LKR)', 'Total Price (LKR)', 'Exchange Rate (LKR/USD)', 'Total Price (USD)'
+          ]]);
+      wsPacking['!cols'] = [
+        { wch: 24 }, { wch: 24 }, { wch: 10 }, { wch: 24 }, { wch: 42 }, { wch: 14 },
+        { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 16 },
+        { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 18 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsPacking, 'Final_Packing_List_2027');
+
+      // Sheet 2: Procurement_Balance_Status
+      const wsStatus = XLSX.utils.json_to_sheet(statusRows);
+      wsStatus['!cols'] = [
+        { wch: 24 }, { wch: 10 }, { wch: 24 }, { wch: 42 }, { wch: 10 }, { wch: 16 },
+        { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 15 },
+        { wch: 18 }, { wch: 12 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsStatus, 'Procurement_Balance_Status');
+
+      // Sheet 3: Section_Summary
+      const sectionSummaryRows = SECTIONS.map(sec => {
+        const secItems = state.items.filter(i => i.section === sec.id);
+        let completed = 0;
+        let wt = 0;
+        let lkr = 0;
+        for (const it of secItems) {
+          const st = getItemStats(it);
+          if (st.isCompleted) completed++;
+          wt += st.totalWeight;
+          lkr += st.totalLkr;
+        }
+        return {
+          'Section': sec.label,
+          'Total Items': secItems.length,
+          'Completed Items': completed,
+          'Pending Items': secItems.length - completed,
+          'Total Weight (kg)': Number(wt.toFixed(2)),
+          'Total Value (LKR)': Number(lkr.toFixed(2)),
+          'Total Value (USD)': Number((rate > 0 ? lkr / rate : 0).toFixed(2))
+        };
+      });
+      const wsSummary = XLSX.utils.json_to_sheet(sectionSummaryRows);
+      wsSummary['!cols'] = [{ wch: 26 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Section_Summary');
+
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const secTag = state.activeSection === 'ALL' ? 'All_Sections' : state.activeSection;
+      XLSX.writeFile(wb, `UNMISS_XIII_2027_${secTag}_Packing_List_${dateTag}.xlsx`);
+      showToast(`Exported ${packingRows.length} batches across ${statusRows.length} items.`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // Filtering & Cascading Tab Logic (Scoped to Active Section)
+    // -------------------------------------------------------------------------
+    function getSectionItems(sectionId = state.activeSection) {
+      if (sectionId === 'ALL') return state.items;
+      return state.items.filter(item => item.section === sectionId);
+    }
+
+    function getItemsForTab(tab, sectionId = state.activeSection) {
+      const baseItems = getSectionItems(sectionId);
+      if (tab === 'master') return baseItems;
+      if (tab === 'msd') return baseItems.filter(item => hasMsdTag(item));
+      if (tab === 'osusala') {
+        return baseItems.filter(item => {
+          const s = getItemStats(item);
+          return s.afterMsdBalance > 0 && (s.remainingBalance > 0 || s.osusalaQty > 0);
+        });
+      }
+      if (tab === 'open_market') {
+        return baseItems.filter(item => {
+          const s = getItemStats(item);
+          return s.afterOsusalaBalance > 0 && (s.remainingBalance > 0 || s.openMarketQty > 0);
+        });
+      }
+      return baseItems;
+    }
+
+    function getFilteredRows() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const cat = state.categoryFilter;
+      const baseItems = getSectionItems();
+
+      if (state.activeTab === 'packing_list') {
+        const flatBatches = [];
+        for (const item of baseItems) {
+          if (cat !== 'ALL' && item.category !== cat) continue;
+          for (const b of item.batches || []) {
+            if (q) {
+              const hay = `${getSectionLabel(item.section)} ${item.srNo} ${item.name} ${item.category} ${b.batchNo} ${b.boxNo} ${b.source}`.toLowerCase();
+              if (!hay.includes(q)) continue;
+            }
+            const qty = Number(b.qty) || 0;
+            const unitWt = Number(b.unitWeight) || 0;
+            const unitPriceLkr = Number(b.unitPriceLkr) || 0;
+            const totalWt = qty * unitWt;
+            const totalLkr = qty * unitPriceLkr;
+            const totalUsd = state.exchangeRate > 0 ? totalLkr / state.exchangeRate : 0;
+            flatBatches.push({
+              item,
+              batch: b,
+              totalWt,
+              totalLkr,
+              totalUsd
+            });
+          }
+        }
+        flatBatches.sort((a, b) => {
+          const boxCmp = String(a.batch.boxNo || '').localeCompare(String(b.batch.boxNo || ''), undefined, { numeric: true });
+          if (boxCmp !== 0) return boxCmp;
+          return String(a.item.srNo).localeCompare(String(b.item.srNo), undefined, { numeric: true });
+        });
+        return flatBatches;
+      }
+
+      const tabItems = getItemsForTab(state.activeTab);
+      return tabItems.filter(item => {
+        if (cat !== 'ALL' && item.category !== cat) return false;
+        const stats = getItemStats(item);
+        if (state.statusFilter === 'PENDING' && stats.isCompleted) return false;
+        if (state.statusFilter === 'COMPLETED' && !stats.isCompleted) return false;
+        if (q) {
+          const batchMatches = (item.batches || []).some(b =>
+            `${b.batchNo} ${b.boxNo}`.toLowerCase().includes(q)
+          );
+          const itemMatches = `${getSectionLabel(item.section)} ${item.srNo} ${item.name} ${item.category} ${item.msdAvailability}`.toLowerCase().includes(q);
+          if (!itemMatches && !batchMatches) return false;
+        }
+        return true;
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // UI Rendering
+    // -------------------------------------------------------------------------
+    function renderSectionCards() {
+      const allCount = state.items.length;
+      const allCompleted = state.items.filter(i => getItemStats(i).isCompleted).length;
+      const isAllActive = state.activeSection === 'ALL';
+
+      const cardsHtml = [
+        `
+        <div
+          data-select-section="ALL"
+          role="button"
+          tabindex="0"
+          class="cursor-pointer rounded-lg border p-3.5 transition-colors flex flex-col justify-between gap-2 ${
+            isAllActive
+              ? 'bg-[#0F4C81] border-[#0F4C81] text-white'
+              : 'bg-white border-slate-200 text-slate-900 hover:border-slate-300'
+          }"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold truncate">All 4 Sections</span>
+            <i class="fa-solid fa-layer-group text-xs ${isAllActive ? 'text-blue-200' : 'text-slate-400'}"></i>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold font-mono tabular-nums">${formatNumber(allCount)}</span>
+            <span class="text-[11px] font-mono tabular-nums ${isAllActive ? 'text-blue-100' : 'text-slate-500'}">${formatNumber(allCompleted)} done</span>
+          </div>
+          <div class="text-[11px] ${isAllActive ? 'text-blue-100' : 'text-slate-500'} truncate">
+            Combined UNMISS XIII ledger
+          </div>
+        </div>
+        `,
+        ...SECTIONS.map(sec => {
+          const secItems = state.items.filter(i => i.section === sec.id);
+          const secCompleted = secItems.filter(i => getItemStats(i).isCompleted).length;
+          const active = state.activeSection === sec.id;
+
+          return `
+          <div
+            data-select-section="${sec.id}"
+            role="button"
+            tabindex="0"
+            class="cursor-pointer rounded-lg border p-3.5 transition-colors flex flex-col justify-between gap-2 ${
+              active
+                ? 'bg-blue-50/70 border-[#0F4C81] text-slate-900 ring-1 ring-[#0F4C81]'
+                : 'bg-white border-slate-200 text-slate-900 hover:border-slate-300'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold truncate ${active ? 'text-[#0F4C81]' : 'text-slate-900'}">${escapeHtml(sec.label)}</span>
+              <i class="fa-solid ${sec.icon} text-xs ${active ? 'text-[#0F4C81]' : 'text-slate-400'}"></i>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-lg font-bold font-mono tabular-nums text-slate-900">${formatNumber(secItems.length)}</span>
+              <span class="text-[11px] font-mono tabular-nums text-slate-500">${formatNumber(secCompleted)} done</span>
+            </div>
+            <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
+              <button
+                type="button"
+                data-import-section="${sec.id}"
+                class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F4C81] hover:underline whitespace-nowrap"
+              >
+                <i class="fa-solid fa-file-import text-[10px]"></i>
+                <span>Upload Excel</span>
+              </button>
+              <span class="text-[11px] font-mono text-slate-400">${secItems.length > 0 ? Math.round((secCompleted / secItems.length) * 100) + '%' : 'Empty'}</span>
+            </div>
+          </div>
+          `;
+        })
+      ];
+
+      el.sectionCardsGrid.innerHTML = cardsHtml.join('');
+    }
+
+    function refreshCategoryDropdown() {
+      const current = state.categoryFilter;
+      const scopedItems = getSectionItems();
+      const categories = Array.from(new Set(scopedItems.map(i => i.category).filter(Boolean)));
+      el.categoryFilter.innerHTML = '<option value="ALL">All Categories (' + categories.length + ')</option>';
+      for (const cat of categories) {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        el.categoryFilter.appendChild(opt);
+      }
+      if (categories.includes(current)) {
+        el.categoryFilter.value = current;
+      } else {
+        state.categoryFilter = 'ALL';
+        el.categoryFilter.value = 'ALL';
+      }
+    }
+
+    function renderKPIs() {
+      const scopedItems = getSectionItems();
+      let totalUnits = 0;
+      let completedCount = 0;
+      let totalBatches = 0;
+      let grandWeight = 0;
+      let grandLkr = 0;
+
+      for (const item of scopedItems) {
+        const stats = getItemStats(item);
+        totalUnits += Number(item.requiredQty) || 0;
+        if (stats.isCompleted) completedCount++;
+        totalBatches += (item.batches || []).length;
+        grandWeight += stats.totalWeight;
+        grandLkr += stats.totalLkr;
+      }
+
+      const totalItems = scopedItems.length;
+      const pendingCount = totalItems - completedCount;
+      const pct = totalItems > 0 ? (completedCount / totalItems) * 100 : 0;
+      const grandUsd = state.exchangeRate > 0 ? grandLkr / state.exchangeRate : 0;
+
+      el.kpiTotalItems.textContent = formatNumber(totalItems);
+      el.kpiTotalUnits.textContent = `${formatNumber(totalUnits)} req. units`;
+      el.kpiCompletedItems.textContent = formatNumber(completedCount);
+      el.kpiCompletionPct.textContent = `${pct.toFixed(1)}% complete`;
+      el.kpiPendingItems.textContent = formatNumber(pendingCount);
+      el.kpiTotalBatches.textContent = `${formatNumber(totalBatches)} batches logged`;
+      el.kpiTotalWeight.textContent = formatNumber(grandWeight, 2);
+      el.kpiTotalValueLkr.textContent = `LKR ${formatNumber(grandLkr, 2)}`;
+      el.kpiTotalValueUsd.textContent = `USD ${formatNumber(grandUsd, 2)}`;
+
+      // Update Tab Badges
+      el.countTabMaster.textContent = formatNumber(totalItems);
+      el.countTabMsd.textContent = formatNumber(getItemsForTab('msd').length);
+      el.countTabOsusala.textContent = formatNumber(getItemsForTab('osusala').length);
+      el.countTabOpenMarket.textContent = formatNumber(getItemsForTab('open_market').length);
+      el.countTabPacking.textContent = formatNumber(totalBatches);
+
+      // Update Save Master HTML, Restore Default & Clear Data button visibility
+      el.btnSaveMasterHtml.classList.toggle('hidden', state.items.length === 0);
+      el.btnResetMasterDefault.classList.toggle('hidden', !(DEFAULT_MASTER_DATA && Array.isArray(DEFAULT_MASTER_DATA.items) && DEFAULT_MASTER_DATA.items.length > 0));
+      el.btnClearData.classList.toggle('hidden', totalItems === 0);
+      if (state.activeSection === 'ALL') {
+        el.btnClearData.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i>Clear All Sections';
+      } else {
+        el.btnClearData.innerHTML = `<i class="fa-solid fa-trash-can mr-1"></i>Clear ${escapeHtml(getSectionLabel(state.activeSection))}`;
+      }
+    }
+
+    function renderTabStyles() {
+      const tabButtons = el.stageTabs.querySelectorAll('.tab-btn');
+      tabButtons.forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.className = 'tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 border-[#0F4C81] text-[#0F4C81] bg-white rounded-t-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-2';
+        } else {
+          btn.className = 'tab-btn px-3.5 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2';
+        }
+      });
+
+      const contextDescriptions = {
+        master: 'Master Schedule: All imported medical items with live supplied quantities per source and remaining balances.',
+        msd: 'Tier 1 (MSD / AMC / TBC): Items designated with MSD, AMC, or TBC availability tags.',
+        osusala: 'Tier 2 (Osusala / SPC): Automatically lists items with a remaining balance > 0 after MSD / AMC / TBC.',
+        open_market: 'Tier 3 (Open Market): Automatically lists items still requiring procurement after MSD / AMC / TBC and Osusala.',
+        packing_list: 'Final Packing List: Expanded batch-by-batch export manifest sorted by Box / Pallet / Container No.'
+      };
+      el.tabContextText.textContent = contextDescriptions[state.activeTab] || '';
+      el.statusFilterGroup.classList.toggle('hidden', state.activeTab === 'packing_list');
+
+      // Status filter button styles
+      el.statusFilterGroup.querySelectorAll('.status-btn').forEach(btn => {
+        const active = btn.dataset.status === state.statusFilter;
+        btn.className = active
+          ? 'status-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm transition-colors whitespace-nowrap'
+          : 'status-btn px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap';
+      });
+    }
+
+    function renderTable() {
+      const filtered = getFilteredRows();
+      const totalCount = filtered.length;
+      const pageSize = state.pageSize === 'ALL' ? Math.max(1, totalCount) : Number(state.pageSize);
+      const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+      if (state.currentPage < 1) state.currentPage = 1;
+
+      const startIdx = (state.currentPage - 1) * pageSize;
+      const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+      el.resultsCountLabel.textContent = totalCount === 0
+        ? '0 rows'
+        : `Showing ${startIdx + 1}–${Math.min(startIdx + pageSize, totalCount)} of ${formatNumber(totalCount)}`;
+
+      // Handle Empty State
+      const scopedItems = getSectionItems();
+      if (totalCount === 0) {
+        el.mainDataTable.classList.add('hidden');
+        el.paginationBar.classList.add('hidden');
+        el.emptyState.classList.remove('hidden');
+
+        if (scopedItems.length === 0) {
+          const secTitle = state.activeSection === 'ALL'
+            ? 'All 4 Sections'
+            : getSectionLabel(state.activeSection);
+          el.emptyStateIcon.className = 'fa-solid fa-file-excel text-xl';
+          el.emptyStateTitle.textContent = `No Items Loaded in ${secTitle}`;
+          el.emptyStateDesc.textContent = state.activeSection === 'ALL'
+            ? 'Upload an Excel (.xlsx) or CSV file for Drug & Surgical Dressings, Lab Items, Dental Items, or PHI Items to begin multi-tier procurement.'
+            : `Upload the Excel (.xlsx) or CSV requirement file for ${secTitle} to populate this section without affecting the other 3 divisions.`;
+          el.emptyStateActions.classList.remove('hidden');
+        } else if (state.activeTab === 'packing_list') {
+          el.emptyStateIcon.className = 'fa-solid fa-dolly text-xl';
+          el.emptyStateTitle.textContent = 'No Packing Batches Logged Yet';
+          el.emptyStateDesc.textContent = 'Add batches via "Update / Add Batch" on any item in Master List, MSD/AMC/TBC, Osusala, or Open Market to build the Final Packing List.';
+          el.emptyStateActions.classList.add('hidden');
+        } else {
+          el.emptyStateIcon.className = 'fa-solid fa-filter text-xl';
+          el.emptyStateTitle.textContent = 'No Matching Items';
+          el.emptyStateDesc.textContent = 'No items match your active workflow stage or search filters. Clear filters or switch procurement tabs.';
+          el.emptyStateActions.classList.add('hidden');
+        }
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+      el.mainDataTable.classList.remove('hidden');
+
+      // Render Pagination
+      if (state.pageSize !== 'ALL' && totalPages > 1) {
+        el.paginationBar.classList.remove('hidden');
+        el.paginationInfo.textContent = `Page ${state.currentPage} of ${totalPages}`;
+        el.btnPrevPage.disabled = state.currentPage <= 1;
+        el.btnNextPage.disabled = state.currentPage >= totalPages;
+      } else {
+        el.paginationBar.classList.add('hidden');
+      }
+
+      // Render Packing List View
+      if (state.activeTab === 'packing_list') {
+        el.tableHead.innerHTML = `
+          <tr>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">Box / Pallet No</th>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">SR.NO</th>
+            <th class="px-3.5 py-2.5">Item &amp; Category</th>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">Source</th>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">Batch No</th>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">Expiry Date</th>
+            <th class="px-3.5 py-2.5 whitespace-nowrap">Pack Size</th>
+            <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Qty</th>
+            <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Total Wt (kg)</th>
+            <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Total (LKR)</th>
+            <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Total (USD)</th>
+            <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Action</th>
+          </tr>
+        `;
+
+        el.tableBody.innerHTML = pageRows.map(({ item, batch, totalWt, totalLkr, totalUsd }) => `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="px-3.5 py-2.5 font-mono font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(batch.boxNo || '—')}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-600 tabular-nums whitespace-nowrap">${escapeHtml(item.srNo)}</td>
+            <td class="px-3.5 py-2.5 min-w-[240px]">
+              <div class="font-medium text-slate-900">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.category)}</div>
+            </td>
+            <td class="px-3.5 py-2.5 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(batch.source)}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(batch.batchNo)}</td>
+            <td class="px-3.5 py-2.5 font-mono text-emerald-700 tabular-nums whitespace-nowrap">${escapeHtml(batch.expiryDate)}</td>
+            <td class="px-3.5 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(batch.packSize || '—')}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">${formatNumber(batch.qty)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">${formatNumber(totalWt, 2)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">${formatNumber(totalLkr, 2)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-[#0F4C81]">${formatNumber(totalUsd, 2)}</td>
+            <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+              <button type="button" data-open-item="${escapeHtml(item.id)}" class="px-2.5 py-1 text-[11px] font-semibold rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition-colors">
+                Manage
+              </button>
+            </td>
+          </tr>
+        `).join('');
+        return;
+      }
+
+      // Render Procurement Item View (Master / MSD / Osusala / Open Market)
+      el.tableHead.innerHTML = `
+        <tr>
+          <th class="px-3.5 py-2.5 whitespace-nowrap">SR.NO</th>
+          <th class="px-3.5 py-2.5">Item &amp; Category</th>
+          <th class="px-3.5 py-2.5 whitespace-nowrap">Unit</th>
+          <th class="px-3.5 py-2.5 whitespace-nowrap">Avail.</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Req. 2027</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">MSD/AMC/TBC</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Osusala</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Open Mkt</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Supplied</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Remaining</th>
+          <th class="px-3.5 py-2.5 whitespace-nowrap">Status</th>
+          <th class="px-3.5 py-2.5 text-right whitespace-nowrap">Action</th>
+        </tr>
+      `;
+
+      el.tableBody.innerHTML = pageRows.map(item => {
+        const s = getItemStats(item);
+        const batchCount = (item.batches || []).length;
+        const statusHtml = s.isCompleted
+          ? `<span class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check text-[11px]"></i>Completed</span>`
+          : `<span class="inline-flex items-center gap-1.5 text-amber-700 font-semibold"><i class="fa-solid fa-clock text-[11px]"></i>Pending</span>`;
+
+        const availTag = item.msdAvailability ? escapeHtml(item.msdAvailability) : '<span class="text-slate-400">—</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="px-3.5 py-2.5 font-mono text-slate-600 tabular-nums whitespace-nowrap">${escapeHtml(item.srNo)}</td>
+            <td class="px-3.5 py-2.5 min-w-[260px]">
+              <div class="font-medium text-slate-900 leading-snug">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                ${state.activeSection === 'ALL' ? `<span class="font-medium text-slate-700">${escapeHtml(getSectionLabel(item.section))}</span><span aria-hidden="true">·</span>` : ''}
+                <span>${escapeHtml(item.category)}</span>
+                ${batchCount > 0 ? `<span aria-hidden="true">·</span><span class="font-mono text-[#0F4C81]">${batchCount} batch${batchCount > 1 ? 'es' : ''}</span>` : ''}
+              </div>
+            </td>
+            <td class="px-3.5 py-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(item.unit || '—')}</td>
+            <td class="px-3.5 py-2.5 font-mono font-medium text-slate-700 whitespace-nowrap">${availTag}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">${formatNumber(item.requiredQty)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono tabular-nums ${s.msdAmcTbcQty > 0 ? 'text-slate-900 font-medium' : 'text-slate-400'}">${formatNumber(s.msdAmcTbcQty)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono tabular-nums ${s.osusalaQty > 0 ? 'text-slate-900 font-medium' : 'text-slate-400'}">${formatNumber(s.osusalaQty)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono tabular-nums ${s.openMarketQty > 0 ? 'text-slate-900 font-medium' : 'text-slate-400'}">${formatNumber(s.openMarketQty)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono font-semibold tabular-nums text-[#0F4C81]">${formatNumber(s.totalSupplied)}</td>
+            <td class="px-3.5 py-2.5 text-right font-mono font-bold tabular-nums ${s.remainingBalance > 0 ? 'text-amber-700' : 'text-emerald-700'}">${formatNumber(s.remainingBalance)}</td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-xs">${statusHtml}</td>
+            <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+              <button type="button" data-open-item="${escapeHtml(item.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-md bg-white border border-slate-300 text-slate-800 hover:border-[#0F4C81] hover:text-[#0F4C81] transition-colors">
+                <i class="fa-solid fa-layer-group text-[10px]"></i>
+                <span>Update / Add Batch</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderSectionCards();
+      renderKPIs();
+      renderTabStyles();
+      renderTable();
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Batch Modal Logic & Strict Expiry Enforcement (> 2028-04-30)
+    // -------------------------------------------------------------------------
+    function updateLiveBatchCalc() {
+      const qty = Number(el.batchQty.value) || 0;
+      const uw = Number(el.batchUnitWeight.value) || 0;
+      const up = Number(el.batchUnitPrice.value) || 0;
+      const totalWt = qty * uw;
+      const totalLkr = qty * up;
+      const totalUsd = state.exchangeRate > 0 ? totalLkr / state.exchangeRate : 0;
+
+      el.calcTotalWeight.textContent = `${formatNumber(totalWt, 3)} kg`;
+      el.calcTotalLkr.textContent = formatNumber(totalLkr, 2);
+      el.calcTotalUsd.textContent = formatNumber(totalUsd, 2);
+    }
+
+    function renderBatchModalContents(item) {
+      const s = getItemStats(item);
+      el.modalItemSr.textContent = `SR.NO ${item.srNo}`;
+      el.modalItemCategory.textContent = item.category;
+      el.modalItemMsdTag.textContent = `Avail: ${item.msdAvailability || 'None'}`;
+      el.batchModalTitle.textContent = item.name;
+
+      el.modalReqQty.textContent = `${formatNumber(item.requiredQty)} ${item.unit || ''}`.trim();
+      el.modalMsdQty.textContent = formatNumber(s.msdAmcTbcQty);
+      el.modalOsusalaQty.textContent = formatNumber(s.osusalaQty);
+      el.modalOpenQty.textContent = formatNumber(s.openMarketQty);
+      el.modalTotalSupplied.textContent = formatNumber(s.totalSupplied);
+      el.modalRemainingQty.textContent = formatNumber(s.remainingBalance);
+      el.modalRemainingQty.className = `mt-0.5 text-sm font-bold font-mono tabular-nums ${s.remainingBalance > 0 ? 'text-amber-700' : 'text-emerald-700'}`;
+
+      const batches = item.batches || [];
+      el.modalBatchCount.textContent = `${batches.length} batch${batches.length === 1 ? '' : 'es'}`;
+
+      if (batches.length === 0) {
+        el.modalBatchesBody.innerHTML = `
+          <tr>
+            <td colspan="10" class="px-4 py-6 text-center text-xs text-slate-500">
+              No partial deliveries recorded yet. Use the form above to add the first batch.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      el.modalBatchesBody.innerHTML = batches.map(b => {
+        const qty = Number(b.qty) || 0;
+        const wt = qty * (Number(b.unitWeight) || 0);
+        const lkr = qty * (Number(b.unitPriceLkr) || 0);
+        const usd = state.exchangeRate > 0 ? lkr / state.exchangeRate : 0;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(b.source)}</td>
+            <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(b.batchNo)}</td>
+            <td class="px-3 py-2 font-mono text-emerald-700 whitespace-nowrap">${escapeHtml(b.expiryDate)}</td>
+            <td class="px-3 py-2 font-mono text-slate-700 whitespace-nowrap">${escapeHtml(b.boxNo)}</td>
+            <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${escapeHtml(b.packSize || '—')}</td>
+            <td class="px-3 py-2 text-right font-mono font-semibold tabular-nums text-slate-900">${formatNumber(qty)}</td>
+            <td class="px-3 py-2 text-right font-mono tabular-nums text-slate-700">${formatNumber(wt, 2)}</td>
+            <td class="px-3 py-2 text-right font-mono tabular-nums text-slate-700">${formatNumber(lkr, 2)}</td>
+            <td class="px-3 py-2 text-right font-mono font-semibold tabular-nums text-[#0F4C81]">${formatNumber(usd, 2)}</td>
+            <td class="px-3 py-2 text-center">
+              <button type="button" data-delete-batch="${escapeHtml(b.id)}" class="p-1.5 text-slate-400 hover:text-red-700 rounded hover:bg-red-50 transition-colors" title="Delete batch">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openBatchModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      state.activeItemId = itemId;
+      el.expiryErrorAlert.classList.add('hidden');
+      el.addBatchForm.reset();
+      el.batchUnitWeight.value = '0';
+      el.batchUnitPrice.value = '0';
+
+      // Default source smartly based on active tab or item's MSD tag
+      if (state.activeTab === 'osusala') {
+        el.batchSource.value = 'Osusala';
+      } else if (state.activeTab === 'open_market') {
+        el.batchSource.value = 'Open Market';
+      } else {
+        const tag = (item.msdAvailability || '').toUpperCase();
+        if (tag.includes('AMC')) el.batchSource.value = 'AMC';
+        else if (tag.includes('TBC')) el.batchSource.value = 'TBC';
+        else if (tag.includes('MSD')) el.batchSource.value = 'MSD';
+        else el.batchSource.value = 'Osusala';
+      }
+
+      // Pre-fill remaining quantity as a convenience
+      const stats = getItemStats(item);
+      if (stats.remainingBalance > 0) {
+        el.batchQty.value = String(stats.remainingBalance);
+      }
+
+      updateLiveBatchCalc();
+      renderBatchModalContents(item);
+      el.batchModal.classList.remove('hidden');
+      el.batchQty.focus();
+    }
+
+    function closeBatchModal() {
+      state.activeItemId = null;
+      el.batchModal.classList.add('hidden');
+    }
+
+    // Strict Expiry Check Helper (> 2028-04-30, i.e., >= 2028-05-01)
+    function validateExpiryDate(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return { valid: false, reason: 'Please enter a valid Expiry Date in YYYY-MM-DD format.' };
+      }
+      if (dateStr <= '2028-04-30') {
+        return {
+          valid: false,
+          reason: `Rejected Expiry Date (${dateStr}): UNMISS XIII Contingent 2027 regulations require all batches from any source to expire strictly after April 2028 (2028-05-01 or later).`
+        };
+      }
+      return { valid: true };
+    }
+
+    // -------------------------------------------------------------------------
+    // Event Wiring
+    // -------------------------------------------------------------------------
+    function syncExchangeRateInputs() {
+      el.exchangeRateInput.value = state.exchangeRate;
+      el.exchangeRateInputMobile.value = state.exchangeRate;
+    }
+
+    function handleExchangeRateChange(newVal) {
+      const num = parseFloat(newVal);
+      if (!Number.isNaN(num) && num > 0) {
+        state.exchangeRate = num;
+        syncExchangeRateInputs();
+        saveState();
+        renderKPIs();
+        if (state.activeTab === 'packing_list') renderTable();
+        if (state.activeItemId) {
+          updateLiveBatchCalc();
+          const item = state.items.find(i => i.id === state.activeItemId);
+          if (item) renderBatchModalContents(item);
+        }
+      }
+    }
+
+    el.exchangeRateInput.addEventListener('input', (e) => handleExchangeRateChange(e.target.value));
+    el.exchangeRateInputMobile.addEventListener('input', (e) => handleExchangeRateChange(e.target.value));
+
+    // Section Card Clicks & Quick Upload Excel per Section
+    el.sectionCardsGrid.addEventListener('click', (e) => {
+      const importBtn = e.target.closest('[data-import-section]');
+      if (importBtn) {
+        e.stopPropagation();
+        const secId = importBtn.dataset.importSection;
+        state.activeSection = secId;
+        state.currentPage = 1;
+        refreshCategoryDropdown();
+        renderAll();
+        openImportModal(secId);
+        return;
+      }
+      const card = e.target.closest('[data-select-section]');
+      if (!card) return;
+      state.activeSection = card.dataset.selectSection;
+      state.currentPage = 1;
+      refreshCategoryDropdown();
+      renderAll();
+    });
+
+    el.sectionCardsGrid.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest('[data-select-section]');
+        if (card && !e.target.closest('button')) {
+          e.preventDefault();
+          state.activeSection = card.dataset.selectSection;
+          state.currentPage = 1;
+          refreshCategoryDropdown();
+          renderAll();
+        }
+      }
+    });
+
+    // Tabs
+    el.stageTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      state.currentPage = 1;
+      renderAll();
+    });
+
+    // Filters
+    el.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      state.currentPage = 1;
+      renderTable();
+    });
+
+    el.categoryFilter.addEventListener('change', (e) => {
+      state.categoryFilter = e.target.value;
+      state.currentPage = 1;
+      renderTable();
+    });
+
+    el.statusFilterGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('.status-btn');
+      if (!btn) return;
+      state.statusFilter = btn.dataset.status;
+      state.currentPage = 1;
+      renderTabStyles();
+      renderTable();
+    });
+
+    el.pageSizeSelect.addEventListener('change', (e) => {
+      state.pageSize = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+      state.currentPage = 1;
+      renderTable();
+    });
+
+    el.btnPrevPage.addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        renderTable();
+      }
+    });
+
+    el.btnNextPage.addEventListener('click', () => {
+      state.currentPage++;
+      renderTable();
+    });
+
+    // Save Master HTML & Restore Default Master Data
+    el.btnSaveMasterHtml.addEventListener('click', downloadMasterEmbeddedHtml);
+    el.btnResetMasterDefault.addEventListener('click', () => {
+      if (!DEFAULT_MASTER_DATA || !Array.isArray(DEFAULT_MASTER_DATA.items)) return;
+      state.items = normalizeItems(DEFAULT_MASTER_DATA.items);
+      if (DEFAULT_MASTER_DATA.exchangeRate && Number(DEFAULT_MASTER_DATA.exchangeRate) > 0) {
+        state.exchangeRate = Number(DEFAULT_MASTER_DATA.exchangeRate);
+        syncExchangeRateInputs();
+      }
+      state.currentPage = 1;
+      saveState();
+      refreshCategoryDropdown();
+      renderAll();
+      showToast(`Restored ${formatNumber(state.items.length)} default master items.`, 'success');
+    });
+
+    // Clear Ledger (scoped to activeSection or All Sections)
+    let clearConfirmArmed = false;
+    let clearConfirmTimeout = null;
+    el.btnClearData.addEventListener('click', () => {
+      if (!clearConfirmArmed) {
+        clearConfirmArmed = true;
+        el.btnClearData.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Click again to confirm clear';
+        el.btnClearData.classList.add('text-red-700', 'font-semibold');
+        clearConfirmTimeout = setTimeout(() => {
+          clearConfirmArmed = false;
+          renderKPIs();
+          el.btnClearData.classList.remove('text-red-700', 'font-semibold');
+        }, 4000);
+        return;
+      }
+      clearTimeout(clearConfirmTimeout);
+      clearConfirmArmed = false;
+      el.btnClearData.classList.remove('text-red-700', 'font-semibold');
+
+      if (state.activeSection === 'ALL') {
+        state.items = [];
+        showToast('All 4 sections cleared.', 'info');
+      } else {
+        const label = getSectionLabel(state.activeSection);
+        state.items = state.items.filter(i => i.section !== state.activeSection);
+        showToast(`Cleared ${label}.`, 'info');
+      }
+      state.currentPage = 1;
+      saveState();
+      refreshCategoryDropdown();
+      renderAll();
+    });
+
+    // Open Batch Modal from Table
+    el.tableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-open-item]');
+      if (!btn) return;
+      openBatchModal(btn.dataset.openItem);
+    });
+
+    // Batch Modal Controls
+    el.btnCloseBatchModal.addEventListener('click', closeBatchModal);
+    el.btnDoneBatchModal.addEventListener('click', closeBatchModal);
+    el.batchModal.addEventListener('click', (e) => {
+      if (e.target === el.batchModal) closeBatchModal();
+    });
+
+    [el.batchQty, el.batchUnitWeight, el.batchUnitPrice].forEach(input => {
+      input.addEventListener('input', updateLiveBatchCalc);
+    });
+
+    el.batchExpiry.addEventListener('input', () => {
+      if (el.batchExpiry.value && el.batchExpiry.value > '2028-04-30') {
+        el.expiryErrorAlert.classList.add('hidden');
+      }
+    });
+
+    el.addBatchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = state.items.find(i => i.id === state.activeItemId);
+      if (!item) return;
+
+      const expiryVal = el.batchExpiry.value.trim();
+      const expCheck = validateExpiryDate(expiryVal);
+      if (!expCheck.valid) {
+        el.expiryErrorText.textContent = expCheck.reason;
+        el.expiryErrorAlert.classList.remove('hidden');
+        el.batchExpiry.focus();
+        return;
+      }
+
+      const qty = Number(el.batchQty.value);
+      if (!qty || qty <= 0) {
+        showToast('Received Quantity must be greater than 0.', 'error');
+        el.batchQty.focus();
+        return;
+      }
+
+      const newBatch = {
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        source: el.batchSource.value,
+        qty,
+        batchNo: el.batchNo.value.trim(),
+        expiryDate: expiryVal,
+        packSize: el.batchPackSize.value.trim(),
+        boxNo: el.batchBoxNo.value.trim(),
+        unitWeight: Number(el.batchUnitWeight.value) || 0,
+        unitPriceLkr: Number(el.batchUnitPrice.value) || 0
+      };
+
+      if (!Array.isArray(item.batches)) item.batches = [];
+      item.batches.push(newBatch);
+
+      el.expiryErrorAlert.classList.add('hidden');
+      saveState();
+      renderBatchModalContents(item);
+      renderAll();
+
+      // Reset batch entry fields for rapid next partial delivery
+      const updatedStats = getItemStats(item);
+      el.batchQty.value = updatedStats.remainingBalance > 0 ? String(updatedStats.remainingBalance) : '';
+      el.batchNo.value = '';
+      el.batchExpiry.value = '';
+      updateLiveBatchCalc();
+      showToast(`Added ${formatNumber(qty)} via ${newBatch.source} (Batch ${newBatch.batchNo})`, 'success');
+    });
+
+    // Delete Batch inside Modal
+    el.modalBatchesBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-batch]');
+      if (!btn) return;
+      const item = state.items.find(i => i.id === state.activeItemId);
+      if (!item) return;
+
+      const batchId = btn.dataset.deleteBatch;
+      item.batches = (item.batches || []).filter(b => b.id !== batchId);
+      saveState();
+      renderBatchModalContents(item);
+      renderAll();
+      showToast('Batch entry removed and balance recalculated.', 'info');
+    });
+
+    // Import Modal Controls (Section-Aware)
+    let pendingWorkbook = null;
+
+    function processPendingWorkbook() {
+      if (!pendingWorkbook) return;
+      try {
+        const targetSection = el.importSectionSelect.value || 'DRUG_SURGICAL';
+        const parsed = parseWorkbookToItems(pendingWorkbook, targetSection);
+        const categoriesCount = new Set(parsed.map(i => i.category)).size;
+        const msdTaggedCount = parsed.filter(hasMsdTag).length;
+        const targetLabel = targetSection === 'AUTO' ? 'All 4 Sections (Auto-Detected)' : getSectionLabel(targetSection);
+
+        state.pendingParsedItems = parsed;
+        el.importFeedback.className = 'rounded-lg p-3 text-xs bg-emerald-50 border border-emerald-200 text-emerald-800';
+        el.importFeedback.innerHTML = `
+          <strong>Parsed Ready for ${escapeHtml(targetLabel)}:</strong> ${formatNumber(parsed.length)} items across ${categoriesCount} categories (${formatNumber(msdTaggedCount)} tagged MSD/AMC/TBC).
+        `;
+        el.importFeedback.classList.remove('hidden');
+        el.btnConfirmImport.disabled = false;
+      } catch (err) {
+        state.pendingParsedItems = null;
+        el.importFeedback.className = 'rounded-lg p-3 text-xs bg-red-50 border border-red-200 text-red-700';
+        el.importFeedback.textContent = err.message || 'Failed to parse spreadsheet.';
+        el.importFeedback.classList.remove('hidden');
+        el.btnConfirmImport.disabled = true;
+      }
+    }
+
+    function openImportModal(preselectedSection = null) {
+      state.pendingParsedItems = null;
+      pendingWorkbook = null;
+      el.excelFileInput.value = '';
+      el.selectedFileName.textContent = 'Click to select .xlsx, .xls, or .csv file';
+      el.importFeedback.classList.add('hidden');
+      el.btnConfirmImport.disabled = true;
+
+      if (preselectedSection && SECTIONS.some(s => s.id === preselectedSection)) {
+        el.importSectionSelect.value = preselectedSection;
+      } else if (state.activeSection !== 'ALL') {
+        el.importSectionSelect.value = state.activeSection;
+      } else {
+        el.importSectionSelect.value = 'DRUG_SURGICAL';
+      }
+
+      el.importModal.classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      pendingWorkbook = null;
+      el.importModal.classList.add('hidden');
+    }
+
+    el.btnOpenImport.addEventListener('click', () => openImportModal());
+    el.btnEmptyImport.addEventListener('click', () => openImportModal());
+    el.btnCloseImportModal.addEventListener('click', closeImportModal);
+    el.btnCancelImportModal.addEventListener('click', closeImportModal);
+    el.importModal.addEventListener('click', (e) => {
+      if (e.target === el.importModal) closeImportModal();
+    });
+
+    el.importSectionSelect.addEventListener('change', () => {
+      if (pendingWorkbook) processPendingWorkbook();
+    });
+
+    el.btnDownloadTemplate.addEventListener('click', () => {
+      downloadSampleTemplate(state.activeSection === 'ALL' ? 'AUTO' : state.activeSection);
+    });
+    el.btnModalDownloadTemplate.addEventListener('click', () => {
+      downloadSampleTemplate(el.importSectionSelect.value || 'AUTO');
+    });
+
+    el.excelFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      el.selectedFileName.textContent = file.name;
+      el.importFeedback.classList.add('hidden');
+      el.btnConfirmImport.disabled = true;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          pendingWorkbook = XLSX.read(data, { type: 'array' });
+          processPendingWorkbook();
+        } catch (err) {
+          pendingWorkbook = null;
+          state.pendingParsedItems = null;
+          el.importFeedback.className = 'rounded-lg p-3 text-xs bg-red-50 border border-red-200 text-red-700';
+          el.importFeedback.textContent = err.message || 'Failed to read spreadsheet file.';
+          el.importFeedback.classList.remove('hidden');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    el.btnConfirmImport.addEventListener('click', () => {
+      if (!state.pendingParsedItems) return;
+      const targetSection = el.importSectionSelect.value || 'DRUG_SURGICAL';
+      const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'merge';
+      const imported = state.pendingParsedItems;
+
+      if (targetSection === 'AUTO') {
+        if (mode === 'merge' && state.items.length > 0) {
+          const existingMap = new Map();
+          for (const existing of state.items) {
+            const key = `${existing.section}::${String(existing.srNo).trim()}::${String(existing.name).trim().toLowerCase()}`;
+            existingMap.set(key, existing);
+          }
+          state.items = imported.map(newItem => {
+            const key = `${newItem.section}::${String(newItem.srNo).trim()}::${String(newItem.name).trim().toLowerCase()}`;
+            const prev = existingMap.get(key);
+            return prev ? { ...newItem, id: prev.id, batches: prev.batches || [] } : newItem;
+          });
+        } else {
+          state.items = imported;
+        }
+      } else {
+        // Section-scoped import: preserve all other 3 sections intact!
+        const otherSectionsItems = state.items.filter(i => i.section !== targetSection);
+        const currentSectionItems = state.items.filter(i => i.section === targetSection);
+
+        let updatedSectionItems;
+        if (mode === 'merge' && currentSectionItems.length > 0) {
+          const existingMap = new Map();
+          for (const existing of currentSectionItems) {
+            const key = `${String(existing.srNo).trim()}::${String(existing.name).trim().toLowerCase()}`;
+            existingMap.set(key, existing);
+          }
+          updatedSectionItems = imported.map(newItem => {
+            const key = `${String(newItem.srNo).trim()}::${String(newItem.name).trim().toLowerCase()}`;
+            const prev = existingMap.get(key);
+            return prev ? { ...newItem, id: prev.id, batches: prev.batches || [] } : newItem;
+          });
+        } else {
+          updatedSectionItems = imported;
+        }
+
+        state.items = [...otherSectionsItems, ...updatedSectionItems];
+        state.activeSection = targetSection;
+      }
+
+      const importedCount = imported.length;
+      state.pendingParsedItems = null;
+      pendingWorkbook = null;
+      state.currentPage = 1;
+      saveState();
+      refreshCategoryDropdown();
+      renderAll();
+      closeImportModal();
+      const targetName = targetSection === 'AUTO' ? 'All Sections' : getSectionLabel(targetSection);
+      showToast(`Imported ${formatNumber(importedCount)} items into ${targetName}.`, 'success');
+    });
+
+    // Export Button
+    el.btnExportExcel.addEventListener('click', exportPackingListExcel);
+
+    // Cloud Sync Modal Controls
+    function openCloudModal() {
+      el.cloudErrorBox.classList.add('hidden');
+      const savedConfig = localStorage.getItem(STORAGE_KEY_FB_CONFIG);
+      if (savedConfig && !el.firebaseConfigTextarea.value.trim()) {
+        try {
+          el.firebaseConfigTextarea.value = JSON.stringify(JSON.parse(savedConfig), null, 2);
+        } catch (_) {
+          el.firebaseConfigTextarea.value = savedConfig;
+        }
+      }
+      updateCloudStatusUI();
+      el.cloudModal.classList.remove('hidden');
+    }
+
+    function closeCloudModal() {
+      el.cloudModal.classList.add('hidden');
+    }
+
+    el.btnOpenCloudSync.addEventListener('click', openCloudModal);
+    el.btnCloseCloudModal.addEventListener('click', closeCloudModal);
+    el.btnCancelCloudModal.addEventListener('click', closeCloudModal);
+    el.cloudModal.addEventListener('click', (e) => {
+      if (e.target === el.cloudModal) closeCloudModal();
+    });
+
+    el.btnSaveCloudConfig.addEventListener('click', async () => {
+      el.cloudErrorBox.classList.add('hidden');
+      try {
+        const configObj = parseFirebaseConfigInput(el.firebaseConfigTextarea.value);
+        await connectFirebase(configObj, { showSuccessToast: true });
+        closeCloudModal();
+      } catch (err) {
+        el.cloudErrorBox.textContent = err.message || 'Invalid Firebase configuration.';
+        el.cloudErrorBox.classList.remove('hidden');
+      }
+    });
+
+    el.btnDisconnectCloud.addEventListener('click', async () => {
+      await disconnectFirebase();
+      showToast('Disconnected from Firebase. Using Local Storage.', 'info');
+    });
+
+    // Global Escape Key to Close Active Modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!el.batchModal.classList.contains('hidden')) closeBatchModal();
+        if (!el.importModal.classList.contains('hidden')) closeImportModal();
+        if (!el.cloudModal.classList.contains('hidden')) closeCloudModal();
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // Bootstrap Application on Load
+    // -------------------------------------------------------------------------
+    (async function init() {
+      loadLocalState();
+      syncExchangeRateInputs();
+      refreshCategoryDropdown();
+      renderAll();
+
+      // Auto-reconnect Firebase if config is saved in localStorage
+      const savedFbConfig = localStorage.getItem(STORAGE_KEY_FB_CONFIG);
+      if (savedFbConfig) {
+        try {
+          const parsedConfig = JSON.parse(savedFbConfig);
+          await connectFirebase(parsedConfig, { showSuccessToast: false });
+        } catch (err) {
+          console.warn('Auto-reconnect Firebase skipped:', err);
+          state.cloud.status = 'error';
+          state.cloud.lastError = err.message || 'Saved config invalid';
+          updateCloudStatusUI();
+        }
+      } else {
+        updateCloudStatusUI();
+      }
+    })();
+  </script>
+</body>
+</html>
